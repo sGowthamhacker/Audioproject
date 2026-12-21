@@ -1,0 +1,6 @@
+{
+  "name": "Ringtone Studio",
+  "description": "AI-powered dark audio studio that analyzes full songs across lyrics, beats, and emotions to extract, master, and export 30-second mood-matched ringtones.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
