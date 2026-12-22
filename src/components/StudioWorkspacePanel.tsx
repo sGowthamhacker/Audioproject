@@ -1,20 +1,24 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Play,
-  Square,
+  Pause,
   Download,
   Loader2,
   SlidersHorizontal,
   CheckCircle2,
   AlertCircle,
-  Volume2,
+  Disc3,
+  RotateCcw,
 } from 'lucide-react';
 import {
+  EQ_ENHANCEMENT_TOGGLES,
   EnergyLevel,
+  EqEnhancements,
   ExportFormat,
   MOOD_CATEGORIES,
   MoodId,
   RingtoneCandidate,
+  STEM_ISOLATION_MODES,
   SavedRingtoneItem,
   SongAnalysisResult,
   SongSectionItem,
@@ -24,15 +28,24 @@ import {
   formatClock,
   formatTimecode,
   renderMasteredRingtoneBuffer,
+  renderMasteredRingtoneMp3Blob,
   renderMasteredRingtoneWavBlob,
 } from '../utils/audioEngine';
+import { parseJsonResponseSafe } from '../utils/http';
+import { saveClipArtwork, saveClipBlob } from '../utils/savedClipsDb';
 import { LoadedTrack } from './SourceIngestionPanel';
 import { WaveformStudioCanvas } from './WaveformStudioCanvas';
+import { CircularPlayButton } from './CircularPlayButton';
+import { MarqueeText } from './MarqueeText';
+import { SecurityCaptcha } from './SecurityCaptcha';
+import studioBannerImg from '../assets/images/ringtone_studio_banner_1797870724751.jpg';
+import songCoverVinylImg from '../assets/images/song_cover_vinyl_1797870724454.jpg';
 
 interface StudioWorkspacePanelProps {
   track: LoadedTrack;
   selectedMoods: MoodId[];
   analysis: SongAnalysisResult;
+  theme?: 'dark' | 'light';
   onChangeMoods: () => void;
   onClipExported: (item: SavedRingtoneItem) => void;
 }
@@ -45,6 +58,7 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
   track,
   selectedMoods,
   analysis,
+  theme = 'dark',
   onChangeMoods,
   onClipExported,
 }) => {
@@ -62,11 +76,15 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
     initialCandidate?.endSec ?? Math.min(30, track.durationSec)
   );
 
-  // Filters for full analyzed song section list
   const [moodFilter, setMoodFilter] = useState<'all' | MoodId>('all');
   const [energyFilter, setEnergyFilter] = useState<'all' | EnergyLevel>('all');
+  const [eqEnhancements, setEqEnhancements] = useState<EqEnhancements>({
+    bassBoost: false,
+    vocalClarity: false,
+    trebleLift: false,
+  });
+  const [stemBalance, setStemBalance] = useState<number>(0);
 
-  // Playback state
   const [playbackMode, setPlaybackMode] = useState<'idle' | 'ringtone' | 'full'>('idle');
   const [playheadSec, setPlayheadSec] = useState<number | null>(
     initialCandidate?.startSec ?? 0
@@ -74,34 +92,79 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
   const audioCtxRef = useRef<AudioContext | null>(null);
   const sourceNodeRef = useRef<AudioBufferSourceNode | null>(null);
   const rafRef = useRef<number | null>(null);
+  const previewReqIdRef = useRef<number>(0);
+  const sliderDebounceRef = useRef<number | null>(null);
   const playMetaRef = useRef<{
     startedAtCtxTime: number;
     originSec: number;
     stopAtSec: number;
   } | null>(null);
 
-  // Export state
   const [exportFormat, setExportFormat] = useState<ExportFormat>('mp3');
   const [isExporting, setIsExporting] = useState(false);
   const [exportNotice, setExportNotice] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [exportHumanStatus, setExportHumanStatus] = useState<'idle' | 'verified'>('idle');
+  const [exportHumanToken, setExportHumanToken] = useState<string | null>(null);
+  const [exportTokenExpiresAt, setExportTokenExpiresAt] = useState<number>(0);
+  const [exportVerifyPrompt, setExportVerifyPrompt] = useState(false);
+  const [exportCooldownSec, setExportCooldownSec] = useState(0);
+  const exportCooldownIntervalRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (exportCooldownIntervalRef.current !== null) {
+        window.clearInterval(exportCooldownIntervalRef.current);
+      }
+    };
+  }, []);
+
+  const startExportCooldown = (seconds = 5) => {
+    if (exportCooldownIntervalRef.current !== null) {
+      window.clearInterval(exportCooldownIntervalRef.current);
+    }
+    setExportCooldownSec(seconds);
+    exportCooldownIntervalRef.current = window.setInterval(() => {
+      setExportCooldownSec((prev) => {
+        if (prev <= 1) {
+          if (exportCooldownIntervalRef.current !== null) {
+            window.clearInterval(exportCooldownIntervalRef.current);
+            exportCooldownIntervalRef.current = null;
+          }
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+  };
 
   const peaks = useMemo(
     () => extractWaveformPeaks(track.audioBuffer, 340),
     [track.audioBuffer]
   );
 
-  const stopPlayback = useCallback(() => {
+  const stopPlayback = useCallback((preserveCursor = false) => {
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     }
-    try {
-      sourceNodeRef.current?.stop();
-    } catch {
-      // already stopped
+    if (sourceNodeRef.current) {
+      sourceNodeRef.current.onended = null;
+      try {
+        sourceNodeRef.current.stop();
+      } catch {
+        // already stopped
+      }
+      sourceNodeRef.current = null;
     }
-    sourceNodeRef.current = null;
+    if (audioCtxRef.current && playMetaRef.current && preserveCursor) {
+      const elapsed = audioCtxRef.current.currentTime - playMetaRef.current.startedAtCtxTime;
+      const pausedAt = Math.min(
+        playMetaRef.current.stopAtSec,
+        playMetaRef.current.originSec + Math.max(0, elapsed)
+      );
+      setPlayheadSec(pausedAt);
+    }
     if (audioCtxRef.current) {
       audioCtxRef.current.close().catch(() => {});
       audioCtxRef.current = null;
@@ -111,7 +174,12 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
   }, []);
 
   useEffect(() => {
-    return () => stopPlayback();
+    return () => {
+      if (sliderDebounceRef.current !== null) {
+        window.clearTimeout(sliderDebounceRef.current);
+      }
+      stopPlayback(false);
+    };
   }, [stopPlayback]);
 
   const startPlaybackLoop = useCallback(() => {
@@ -123,7 +191,7 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
       const current = meta.originSec + elapsed;
       if (current >= meta.stopAtSec) {
         setPlayheadSec(meta.stopAtSec);
-        stopPlayback();
+        stopPlayback(false);
         return;
       }
       setPlayheadSec(current);
@@ -133,51 +201,90 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
   }, [stopPlayback]);
 
   const playMasteredPreview = useCallback(
-    async (startSec = clipStartSec, endSec = clipEndSec) => {
-      stopPlayback();
+    async (
+      startSec = clipStartSec,
+      endSec = clipEndSec,
+      resumeFromSec?: number,
+      eqOverride?: EqEnhancements,
+      stemBalanceOverride?: number
+    ) => {
+      const reqId = ++previewReqIdRef.current;
+      stopPlayback(false);
       try {
+        const activeEq = eqOverride ?? eqEnhancements;
+        const activeBalance = stemBalanceOverride ?? stemBalance;
         const mastered = await renderMasteredRingtoneBuffer(
           track.audioBuffer,
           startSec,
-          endSec
+          endSec,
+          activeEq,
+          activeBalance
         );
+        if (previewReqIdRef.current !== reqId) return;
+
         const AudioCtx =
           window.AudioContext ||
           (window as unknown as { webkitAudioContext: typeof AudioContext })
             .webkitAudioContext;
         const ctx = new AudioCtx();
+        if (previewReqIdRef.current !== reqId) {
+          ctx.close().catch(() => {});
+          return;
+        }
         const src = ctx.createBufferSource();
         src.buffer = mastered;
         src.connect(ctx.destination);
 
+        const validResume =
+          resumeFromSec !== undefined &&
+          resumeFromSec > startSec + 0.05 &&
+          resumeFromSec < endSec - 0.2
+            ? resumeFromSec
+            : startSec;
+        const offsetInsideClip = Math.max(0, validResume - startSec);
+
         playMetaRef.current = {
           startedAtCtxTime: ctx.currentTime,
-          originSec: startSec,
+          originSec: validResume,
           stopAtSec: endSec,
         };
         audioCtxRef.current = ctx;
         sourceNodeRef.current = src;
 
         src.onended = () => {
-          stopPlayback();
+          setPlayheadSec(startSec);
+          stopPlayback(false);
         };
-        src.start(0);
+        src.start(0, offsetInsideClip);
         setPlaybackMode('ringtone');
-        setPlayheadSec(startSec);
+        setPlayheadSec(validResume);
         startPlaybackLoop();
       } catch (err) {
-        setExportError(
-          err instanceof Error ? err.message : 'Unable to preview audio clip.'
-        );
+        if (previewReqIdRef.current === reqId) {
+          setExportError(
+            err instanceof Error ? err.message : 'Unable to preview audio clip.'
+          );
+        }
       }
     },
-    [clipStartSec, clipEndSec, startPlaybackLoop, stopPlayback, track.audioBuffer]
+    [
+      clipStartSec,
+      clipEndSec,
+      eqEnhancements,
+      stemBalance,
+      startPlaybackLoop,
+      stopPlayback,
+      track.audioBuffer,
+    ]
   );
 
   const playFullSongFrom = useCallback(
     (originSec: number) => {
-      stopPlayback();
-      const safeOrigin = Math.max(0, Math.min(track.durationSec - 0.2, originSec));
+      stopPlayback(false);
+      const safeOrigin =
+        originSec >= track.durationSec - 0.3
+          ? 0
+          : Math.max(0, Math.min(track.durationSec - 0.2, originSec));
       const AudioCtx =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext })
@@ -196,7 +303,7 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
       sourceNodeRef.current = src;
 
       src.onended = () => {
-        stopPlayback();
+        stopPlayback(false);
       };
       src.start(0, safeOrigin);
       setPlaybackMode('full');
@@ -207,23 +314,51 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
   );
 
   const selectCandidate = (candidate: RingtoneCandidate) => {
+    if (activeSelectionId === candidate.id) {
+      if (playbackMode === 'ringtone') {
+        stopPlayback(true);
+      } else {
+        void playMasteredPreview(
+          clipStartSec,
+          clipEndSec,
+          playheadSec ?? candidate.startSec
+        );
+      }
+      return;
+    }
     setActiveSelectionId(candidate.id);
     setActiveClipTitle(candidate.title);
     setClipStartSec(candidate.startSec);
     setClipEndSec(candidate.endSec);
     setPlayheadSec(candidate.startSec);
     setExportNotice(null);
-    void playMasteredPreview(candidate.startSec, candidate.endSec);
+    void playMasteredPreview(candidate.startSec, candidate.endSec, candidate.startSec);
   };
 
   const selectSongSection = (section: SongSectionItem) => {
+    if (activeSelectionId === section.id) {
+      if (playbackMode === 'ringtone') {
+        stopPlayback(true);
+      } else {
+        void playMasteredPreview(
+          clipStartSec,
+          clipEndSec,
+          playheadSec ?? section.ringtoneStartSec
+        );
+      }
+      return;
+    }
     setActiveSelectionId(section.id);
     setActiveClipTitle(`${section.sectionName} (${moodLabel(section.primaryMood)})`);
     setClipStartSec(section.ringtoneStartSec);
     setClipEndSec(section.ringtoneEndSec);
     setPlayheadSec(section.ringtoneStartSec);
     setExportNotice(null);
-    void playMasteredPreview(section.ringtoneStartSec, section.ringtoneEndSec);
+    void playMasteredPreview(
+      section.ringtoneStartSec,
+      section.ringtoneEndSec,
+      section.ringtoneStartSec
+    );
   };
 
   const handleRangeChange = (nextStart: number, nextEnd: number) => {
@@ -232,32 +367,200 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
     setActiveSelectionId('custom');
     setExportNotice(null);
     if (playbackMode === 'ringtone') {
-      stopPlayback();
+      stopPlayback(false);
     }
   };
 
+  const handleToggleEqEnhancement = (key: keyof EqEnhancements) => {
+    const nextEq: EqEnhancements = {
+      ...eqEnhancements,
+      [key]: !eqEnhancements[key],
+    };
+    setEqEnhancements(nextEq);
+    setExportNotice(null);
+    if (playbackMode === 'ringtone') {
+      void playMasteredPreview(
+        clipStartSec,
+        clipEndSec,
+        playheadSec ?? clipStartSec,
+        nextEq,
+        stemBalance
+      );
+    }
+  };
+
+  const handleResetEq = () => {
+    const flatEq: EqEnhancements = {
+      bassBoost: false,
+      vocalClarity: false,
+      trebleLift: false,
+    };
+    setEqEnhancements(flatEq);
+    setExportNotice(null);
+    if (playbackMode === 'ringtone') {
+      void playMasteredPreview(
+        clipStartSec,
+        clipEndSec,
+        playheadSec ?? clipStartSec,
+        flatEq,
+        stemBalance
+      );
+    }
+  };
+
+  const applyStemBalanceChange = (nextBalance: number, immediate = false) => {
+    const clamped = Math.max(-100, Math.min(100, Math.round(nextBalance)));
+    setStemBalance(clamped);
+    setExportNotice(null);
+    if (playbackMode !== 'ringtone') return;
+
+    if (sliderDebounceRef.current !== null) {
+      window.clearTimeout(sliderDebounceRef.current);
+      sliderDebounceRef.current = null;
+    }
+
+    if (immediate) {
+      void playMasteredPreview(
+        clipStartSec,
+        clipEndSec,
+        playheadSec ?? clipStartSec,
+        eqEnhancements,
+        clamped
+      );
+    } else {
+      sliderDebounceRef.current = window.setTimeout(() => {
+        sliderDebounceRef.current = null;
+        void playMasteredPreview(
+          clipStartSec,
+          clipEndSec,
+          playheadSec ?? clipStartSec,
+          eqEnhancements,
+          clamped
+        );
+      }, 150);
+    }
+  };
+
+  const vocalLevelPct =
+    stemBalance < 0
+      ? Math.max(4, Math.round(100 + stemBalance * 0.96))
+      : Math.round(100 + stemBalance * 0.16);
+  const bgmLevelPct =
+    stemBalance > 0
+      ? Math.max(3, Math.round(100 - stemBalance * 0.97))
+      : Math.round(100 + Math.abs(stemBalance) * 0.25);
+  const stemSummaryLabel =
+    stemBalance === 0
+      ? 'Original Mix'
+      : stemBalance <= -85
+        ? 'Vocal Remover (BGM Boost)'
+        : stemBalance < 0
+          ? `Vocal Cut (${Math.abs(stemBalance)}%)`
+          : stemBalance >= 85
+            ? 'Clean A Cappella'
+            : `Vocal Focus (+${stemBalance}%)`;
+
   const handleDownloadRingtone = async () => {
+    if (exportCooldownSec > 0) {
+      setExportError(`Please wait ${exportCooldownSec}s before exporting again.`);
+      return;
+    }
+    if (
+      exportHumanStatus !== 'verified' ||
+      !exportHumanToken ||
+      Date.now() >= exportTokenExpiresAt
+    ) {
+      if (exportHumanStatus === 'verified' && Date.now() >= exportTokenExpiresAt) {
+        setExportHumanToken(null);
+        setExportTokenExpiresAt(0);
+        setExportHumanStatus('idle');
+      }
+      setExportVerifyPrompt(true);
+      setExportNotice(null);
+      setExportError('Please complete the security check before exporting.');
+      return;
+    }
+    setExportVerifyPrompt(false);
     setExportError(null);
     setExportNotice(null);
     setIsExporting(true);
 
     try {
-      const masteredWavBlob = await renderMasteredRingtoneWavBlob(
-        track.audioBuffer,
-        clipStartSec,
-        clipEndSec
-      );
+      let finalBlob: Blob;
 
-      let finalBlob: Blob = masteredWavBlob;
-      if (exportFormat !== 'wav') {
+      if (exportFormat === 'wav') {
+        finalBlob = await renderMasteredRingtoneWavBlob(
+          track.audioBuffer,
+          clipStartSec,
+          clipEndSec,
+          eqEnhancements,
+          stemBalance
+        );
+      } else if (exportFormat === 'mp3') {
+        try {
+          finalBlob = await renderMasteredRingtoneMp3Blob(
+            track.audioBuffer,
+            clipStartSec,
+            clipEndSec,
+            eqEnhancements,
+            stemBalance,
+            320
+          );
+        } catch {
+          const masteredWavBlob = await renderMasteredRingtoneWavBlob(
+            track.audioBuffer,
+            clipStartSec,
+            clipEndSec,
+            eqEnhancements,
+            stemBalance
+          );
+          const res = await fetch('/api/transcode-ringtone?format=mp3', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'audio/wav',
+              'X-Human-Token': exportHumanToken,
+            },
+            body: masteredWavBlob,
+          });
+          if (!res.ok) {
+            if (res.status === 403) {
+              setExportHumanToken(null);
+              setExportTokenExpiresAt(0);
+              setExportHumanStatus('idle');
+              setExportVerifyPrompt(true);
+            }
+            const errJson = await parseJsonResponseSafe<{ error?: string }>(res);
+            throw new Error(errJson.error || 'Failed to encode MP3 ringtone.');
+          }
+          finalBlob = await res.blob();
+        }
+      } else {
+        const masteredWavBlob = await renderMasteredRingtoneWavBlob(
+          track.audioBuffer,
+          clipStartSec,
+          clipEndSec,
+          eqEnhancements,
+          stemBalance
+        );
         const res = await fetch(`/api/transcode-ringtone?format=${exportFormat}`, {
           method: 'POST',
-          headers: { 'Content-Type': 'audio/wav' },
+          headers: {
+            'Content-Type': 'audio/wav',
+            'X-Human-Token': exportHumanToken,
+          },
           body: masteredWavBlob,
         });
         if (!res.ok) {
-          const errJson = await res.json().catch(() => ({}));
-          throw new Error(errJson.error || `Failed to encode ${exportFormat.toUpperCase()} ringtone.`);
+          if (res.status === 403) {
+            setExportHumanToken(null);
+            setExportTokenExpiresAt(0);
+            setExportHumanStatus('idle');
+            setExportVerifyPrompt(true);
+          }
+          const errJson = await parseJsonResponseSafe<{ error?: string }>(res);
+          throw new Error(
+            errJson.error || `Failed to encode ${exportFormat.toUpperCase()} ringtone.`
+          );
         }
         finalBlob = await res.blob();
       }
@@ -267,30 +570,63 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
         .trim()
         .replace(/\s+/g, '_')
         .slice(0, 48);
-      const fileName = `${safeBaseName}_ringtone_${Math.round(clipEndSec - clipStartSec)}s.${exportFormat}`;
+      const stemSuffix =
+        stemBalance < 0
+          ? '_instrumental'
+          : stemBalance > 0
+            ? '_acapella'
+            : '';
+      const fileName = `${safeBaseName}${stemSuffix}_ringtone_${Math.round(
+        clipEndSec - clipStartSec
+      )}s.${exportFormat}`;
 
       const objectUrl = URL.createObjectURL(finalBlob);
       const anchor = document.createElement('a');
+      anchor.style.display = 'none';
+      anchor.rel = 'noopener';
       anchor.href = objectUrl;
       anchor.download = fileName;
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
-      setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+
+      const clipId = `${Date.now()}`;
+      await saveClipBlob(clipId, finalBlob);
+      if (track.metadata?.artworkDataUrl) {
+        await saveClipArtwork(clipId, track.metadata.artworkDataUrl);
+      }
+
+      const stemLabel = stemBalance === 0 ? '' : ` · ${stemSummaryLabel}`;
 
       onClipExported({
-        id: `${Date.now()}`,
+        id: clipId,
         trackTitle: track.title,
-        clipTitle: activeClipTitle,
+        clipTitle: `${activeClipTitle}${stemLabel}`,
+        fileName,
         moods: selectedMoods,
         startSec: clipStartSec,
         endSec: clipEndSec,
-        durationSec: Number((clipEndSec - clipStartSec).toFixed(1)),
+        durationSec: Number((clipEndSec - clipStartSec).toFixed(3)),
         format: exportFormat,
         createdAt: new Date().toISOString(),
       });
 
-      setExportNotice(`Downloaded ${fileName} (normalized with auto fade-in & fade-out).`);
+      void fetch('/api/track-event', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          exportFormat,
+          trackTitle: track.title,
+          moods: selectedMoods,
+          durationSec: Number((clipEndSec - clipStartSec).toFixed(2)),
+        }),
+      }).catch(() => {
+        // Non-blocking analytics beacon
+      });
+
+      setExportNotice(`Exported ${fileName}`);
+      startExportCooldown(5);
     } catch (err) {
       setExportError(
         err instanceof Error ? err.message : 'Could not export ringtone file.'
@@ -318,237 +654,604 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
     });
   }, [analysis.allSections, moodFilter, energyFilter]);
 
-  return (
-    <div className="max-w-6xl mx-auto pt-4 pb-16 space-y-10">
-      {/* Track Summary & Mood Context Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/8 pb-6">
-        <div className="space-y-1.5 max-w-3xl">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-            <span className="text-[#E5A93C] font-medium">AI Analysis Complete</span>
-            <span aria-hidden="true">·</span>
-            <span className="font-mono tabular-nums">{formatClock(track.durationSec)}</span>
-            <span aria-hidden="true">·</span>
-            <span className="font-mono tabular-nums">{analysis.estimatedBpm} BPM</span>
-            <span aria-hidden="true">·</span>
-            <span>{analysis.musicalKeyFeel}</span>
-            <span aria-hidden="true">·</span>
-            <span>{analysis.detectedLanguage}</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-100">
-            {track.title}
-          </h1>
-          <p className="text-sm text-slate-400 leading-relaxed">{analysis.overallSummary}</p>
-        </div>
+  const meta = track.metadata;
+  const hasOriginalArt = Boolean(meta?.artworkDataUrl);
+  const artworkSrc = meta?.artworkDataUrl || songCoverVinylImg;
+  const bannerBackdropSrc = meta?.artworkDataUrl || studioBannerImg;
+  const creditParts = [meta?.artist, meta?.album, meta?.year].filter(
+    (part): part is string => Boolean(part && part.trim())
+  );
+  const clipSpan = Math.max(0.1, clipEndSec - clipStartSec);
+  const clipProgress =
+    playheadSec !== null && playheadSec >= clipStartSec && playheadSec <= clipEndSec
+      ? Math.max(0, Math.min(1, (playheadSec - clipStartSec) / clipSpan))
+      : 0;
+  const remainingClipSec =
+    playbackMode === 'ringtone'
+      ? Math.max(0, clipEndSec - (playheadSec ?? clipStartSec))
+      : clipSpan;
+  const fullSongProgress =
+    playbackMode === 'full' && playheadSec !== null && track.durationSec > 0
+      ? Math.max(0, Math.min(1, playheadSec / track.durationSec))
+      : 0;
 
-        <div className="flex items-center gap-3 shrink-0">
+  return (
+    <div className="w-full pt-3 sm:pt-5 pb-28 md:pb-12 space-y-6 sm:space-y-8">
+      {/* Track Image Banner with Original Cover Art & Song Data */}
+      <div className="relative overflow-hidden rounded-2xl border border-[#FFFDF6]/14 bg-black p-4 sm:p-7">
+        <img
+          src={bannerBackdropSrc}
+          alt=""
+          aria-hidden="true"
+          referrerPolicy="no-referrer"
+          className={`absolute inset-0 w-full h-full object-cover pointer-events-none select-none ${
+            hasOriginalArt ? 'scale-110 blur-xl opacity-50 saturate-125' : 'opacity-65'
+          }`}
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-r from-black/95 via-black/78 to-black/48 pointer-events-none"
+        />
+
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5 sm:gap-5 min-w-0">
+            <div className="relative w-18 h-18 sm:w-22 sm:h-22 rounded-2xl overflow-hidden bg-black border border-[#08CB00]/50 shadow-lg shadow-black/60 shrink-0 flex items-center justify-center">
+              <img
+                src={artworkSrc}
+                alt={`${track.title} cover art`}
+                referrerPolicy="no-referrer"
+                className={`w-full h-full object-cover ${
+                  !hasOriginalArt && playbackMode !== 'idle' ? 'animate-spin' : ''
+                }`}
+                style={{ animationDuration: '8s' }}
+              />
+              <span className="sr-only">
+                <Disc3 className="w-7 h-7 text-[#08CB00]" />
+              </span>
+            </div>
+
+            <div className="space-y-1 min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#9ED3DC]">
+                <span className="font-mono tabular-nums text-[#97D7FF]">
+                  {formatClock(track.durationSec)}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span className="font-mono tabular-nums">{analysis.estimatedBpm} BPM</span>
+                <span aria-hidden="true">·</span>
+                <span>{analysis.musicalKeyFeel}</span>
+                <span aria-hidden="true">·</span>
+                <span>{analysis.detectedLanguage}</span>
+                {meta?.codec && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono tabular-nums text-[#FFFDF6]/75">
+                      {meta.codec}
+                      {meta.bitrateKbps ? ` ${meta.bitrateKbps} kbps` : ''}
+                    </span>
+                  </>
+                )}
+              </div>
+              <h1 className="text-lg sm:text-3xl font-bold tracking-tight text-[#FFFDF6] min-w-0">
+                <MarqueeText text={track.title} speedSec={15} />
+              </h1>
+              {creditParts.length > 0 && (
+                <p className="text-xs sm:text-sm font-medium text-[#FFB996] truncate">
+                  {creditParts.join(' · ')}
+                </p>
+              )}
+            </div>
+          </div>
+
           <button
             type="button"
             onClick={() => {
               stopPlayback();
               onChangeMoods();
             }}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-white/12 bg-[#131720] text-xs font-medium text-slate-200 hover:border-white/25 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="min-h-[44px] w-full sm:w-auto lg:self-center inline-flex items-center justify-center sm:justify-start gap-2 px-4 py-2 rounded-full border border-[#FFFDF6]/20 bg-black/85 text-xs font-semibold text-[#FFFDF6] hover:border-[#08CB00]/70 transition-colors cursor-pointer shrink-0 active:scale-[0.98]"
           >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-[#E5A93C]" />
-            Change Moods ({selectedMoods.map(moodLabel).join(', ')})
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[#08CB00] shrink-0" />
+            <span className="truncate max-w-[260px]">
+              {selectedMoods.map(moodLabel).join(', ')}
+            </span>
           </button>
         </div>
       </div>
 
-      {/* Primary Focal Anchor: Waveform Studio & Mastering Console */}
-      <section aria-label="Waveform mastering studio" className="rounded-xl border border-white/10 bg-[#131720] p-5 sm:p-6 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-xs text-slate-400">Active Ringtone Selection</p>
-            <h2 className="text-lg font-semibold text-slate-100">{activeClipTitle}</h2>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
+      {/* Primary Waveform & Mastering Console */}
+      <section
+        aria-label="Waveform mastering studio"
+        className="rounded-2xl border border-[var(--st-border)] bg-[var(--st-card)] p-3.5 sm:p-6 space-y-5 shadow-sm"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <CircularPlayButton
+              size="lg"
+              variant="primary"
+              isPlaying={playbackMode === 'ringtone'}
+              progress={clipProgress}
+              ariaLabel={
+                playbackMode === 'ringtone' ? 'Pause ringtone preview' : 'Play ringtone preview'
+              }
               onClick={() => {
                 if (playbackMode === 'ringtone') {
-                  stopPlayback();
+                  stopPlayback(true);
                 } else {
-                  void playMasteredPreview();
+                  void playMasteredPreview(
+                    clipStartSec,
+                    clipEndSec,
+                    playheadSec ?? clipStartSec
+                  );
                 }
               }}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#E5A93C]/50 bg-[#E5A93C]/12 text-xs font-semibold text-amber-200 hover:bg-[#E5A93C]/20 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              {playbackMode === 'ringtone' ? (
-                <>
-                  <Square className="w-3.5 h-3.5 fill-amber-200" />
-                  Stop Ringtone Preview
-                </>
-              ) : (
-                <>
-                  <Play className="w-3.5 h-3.5 fill-amber-200" />
-                  Play Ringtone Preview ({(clipEndSec - clipStartSec).toFixed(0)}s)
-                </>
-              )}
-            </button>
+            />
 
-            <button
-              type="button"
-              onClick={() => {
-                if (playbackMode === 'full') {
-                  stopPlayback();
-                } else {
-                  playFullSongFrom(playheadSec ?? 0);
-                }
-              }}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-white/12 bg-[#0B0E14] text-xs font-medium text-slate-300 hover:text-white hover:border-white/25 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-mono tabular-nums text-[var(--st-sky-ink)] flex flex-wrap items-center gap-x-1.5">
+                <span>Clip · {Number(clipSpan.toFixed(3))}s</span>
+                {playbackMode === 'ringtone' && (
+                  <span className="text-[var(--st-green-ink)] font-semibold">
+                    · {remainingClipSec.toFixed(1)}s left
+                  </span>
+                )}
+              </p>
+              <h2 className="text-base sm:text-lg font-bold text-[var(--st-ink)] min-w-0">
+                <MarqueeText text={activeClipTitle} speedSec={13} />
+              </h2>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (playbackMode === 'full') {
+                stopPlayback(true);
+              } else {
+                playFullSongFrom(playheadSec ?? 0);
+              }
+            }}
+            className={`relative overflow-hidden min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2.5 pl-2.5 pr-4 py-2 rounded-full border text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98] ${
+              playbackMode === 'full'
+                ? 'border-[#08CB00] bg-[#08CB00]/12 text-[var(--st-ink)] shadow-sm shadow-[#08CB00]/15'
+                : 'border-[var(--st-border)] bg-[var(--st-well)] text-[var(--st-ink)] hover:border-[var(--st-sky-ink)]/60'
+            }`}
+          >
+            <span
+              className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                playbackMode === 'full'
+                  ? 'bg-[#08CB00] text-black'
+                  : 'bg-[var(--st-chip-bg)] text-[var(--st-sky-ink)]'
+              }`}
             >
               {playbackMode === 'full' ? (
-                <>
-                  <Square className="w-3.5 h-3.5" />
-                  Stop Full Song
-                </>
+                <Pause className="w-3 h-3 fill-current" />
               ) : (
-                <>
-                  <Volume2 className="w-3.5 h-3.5" />
-                  Play Full Song
-                </>
+                <Play className="w-3 h-3 fill-current ml-0.5" />
               )}
-            </button>
-          </div>
+            </span>
+            <span>{playbackMode === 'full' ? 'Pause Full Song' : 'Play Full Song'}</span>
+            {playbackMode === 'full' && (
+              <span
+                aria-hidden="true"
+                className="absolute bottom-0 left-0 h-[2.5px] bg-[#08CB00] transition-[width] duration-150"
+                style={{ width: `${Math.round(fullSongProgress * 100)}%` }}
+              />
+            )}
+          </button>
         </div>
 
         <WaveformStudioCanvas
           peaks={peaks}
+          audioBuffer={track.audioBuffer}
           durationSec={track.durationSec}
           clipStartSec={clipStartSec}
           clipEndSec={clipEndSec}
           playheadSec={playheadSec}
           isPlaying={playbackMode !== 'idle'}
           sections={analysis.allSections}
+          theme={theme}
           onRangeChange={handleRangeChange}
           onSeek={(sec) => {
             setPlayheadSec(sec);
             if (playbackMode === 'full') {
               playFullSongFrom(sec);
+            } else if (playbackMode === 'ringtone' && sec >= clipStartSec && sec <= clipEndSec) {
+              void playMasteredPreview(clipStartSec, clipEndSec, sec);
             }
           }}
         />
 
-        {/* Export & Format Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/8 pt-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-slate-400 mr-1">Export format:</span>
-            <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#0B0E14] border border-white/8">
+        {/* Audio Equalizer & Stem Isolator Controls */}
+        <div className="border-t border-[var(--st-divider)] pt-5 grid grid-cols-1 xl:grid-cols-2 gap-5 items-stretch">
+          {/* Preset Audio Equalizer Panel */}
+          {(() => {
+            const activeEqLabels = EQ_ENHANCEMENT_TOGGLES.filter(
+              (t) => eqEnhancements[t.key]
+            ).map((t) => t.label);
+            const hasAnyEq = activeEqLabels.length > 0;
+            const getEqAccentText = (key: keyof EqEnhancements, darkHex: string) => {
+              if (theme !== 'light') return darkHex;
+              if (key === 'bassBoost') return 'var(--st-amber-ink)';
+              if (key === 'vocalClarity') return 'var(--st-sky-ink)';
+              return 'var(--st-green-ink)';
+            };
+            return (
+              <div className="flex flex-col justify-between space-y-3.5 rounded-xl border border-[var(--st-border)] bg-[var(--st-well-soft)] p-3.5 sm:p-5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="space-y-0.5 min-w-0 flex-1">
+                    <span className="text-xs font-semibold text-[var(--st-ink)] block">
+                      Audio Equalizer
+                    </span>
+                    <p className="text-[11px] leading-snug text-[var(--st-aqua-ink)] truncate">
+                      {hasAnyEq ? activeEqLabels.join(' · ') : 'Flat · Original Studio Mix'}
+                    </p>
+                  </div>
+
+                  {hasAnyEq && (
+                    <button
+                      type="button"
+                      onClick={handleResetEq}
+                      className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--st-border)] bg-[var(--st-card)] text-xs font-semibold text-[var(--st-ink)] hover:border-[#08CB00] transition-colors cursor-pointer shrink-0 active:scale-[0.98]"
+                    >
+                      <RotateCcw className="w-3 h-3 text-[var(--st-aqua-ink)]" />
+                      <span>Reset</span>
+                    </button>
+                  )}
+                </div>
+
+                {/* Independent Bass Boost, Vocal Clarity & Treble Enhancement Toggles */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {EQ_ENHANCEMENT_TOGGLES.map((item) => {
+                    const enabled = eqEnhancements[item.key];
+                    const accentText = getEqAccentText(item.key, item.accentHex);
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        role="switch"
+                        aria-checked={enabled}
+                        onClick={() => handleToggleEqEnhancement(item.key)}
+                        className={`min-h-[68px] min-w-0 text-left px-3.5 py-2.5 rounded-xl border transition-all cursor-pointer active:scale-[0.98] flex flex-col justify-between gap-1.5 ${
+                          enabled
+                            ? 'border-[#08CB00] bg-[#08CB00]/12'
+                            : 'border-[var(--st-border)] bg-[var(--st-card)] hover:border-[var(--st-border-strong)]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 w-full">
+                          <span
+                            className={`text-xs font-bold leading-snug truncate ${
+                              enabled ? 'text-[var(--st-green-ink)]' : 'text-[var(--st-ink)]'
+                            }`}
+                          >
+                            {item.label}
+                          </span>
+                          <span
+                            aria-hidden="true"
+                            className={`relative inline-flex items-center w-9 h-5 rounded-full transition-colors shrink-0 ${
+                              enabled ? 'bg-[#08CB00]' : 'bg-[var(--st-chip-bg)]'
+                            }`}
+                          >
+                            <span
+                              className={`inline-block w-3.5 h-3.5 rounded-full transition-transform ${
+                                enabled
+                                  ? 'bg-black translate-x-[18px]'
+                                  : 'bg-[var(--st-ink-muted)] translate-x-[3px]'
+                              }`}
+                            />
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 text-[11px]">
+                          <span className="text-[var(--st-ink-muted)] truncate">{item.detail}</span>
+                          <span
+                            className="font-mono tabular-nums font-semibold shrink-0"
+                            style={{ color: enabled ? accentText : 'var(--st-ink-faint)' }}
+                          >
+                            {item.bandFreq} · {enabled ? item.boostDb : '0 dB'}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Live 3-Band EQ Response Strip */}
+                <div className="grid grid-cols-3 gap-2.5 pt-2 border-t border-[var(--st-divider)]">
+                  {EQ_ENHANCEMENT_TOGGLES.map((item) => {
+                    const enabled = eqEnhancements[item.key];
+                    const accentText = getEqAccentText(item.key, item.accentHex);
+                    const fillPct = enabled ? 88 : 24;
+                    return (
+                      <div key={item.key} className="space-y-1">
+                        <div className="flex items-center justify-between text-[10px] font-mono tabular-nums">
+                          <span className="text-[var(--st-ink-muted)]">{item.bandFreq}</span>
+                          <span style={{ color: enabled ? accentText : 'var(--st-ink-faint)' }}>
+                            {enabled ? item.boostDb : '0.0 dB'}
+                          </span>
+                        </div>
+                        <div className="h-1.5 rounded-full bg-[var(--st-chip-bg)] overflow-hidden">
+                          <div
+                            className="h-full rounded-full transition-all duration-200"
+                            style={{
+                              width: `${fillPct}%`,
+                              backgroundColor: enabled ? item.accentHex : 'var(--st-ink-disabled)',
+                            }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
+
+          <div className="flex flex-col justify-between space-y-3 rounded-xl border border-[var(--st-border)] bg-[var(--st-well-soft)] p-3.5 sm:p-5">
+            <div className="flex items-start justify-between gap-2">
+              <div className="space-y-0.5 min-w-0 flex-1">
+                <span className="text-xs font-semibold text-[var(--st-ink)] block">
+                  Vocal &amp; BGM Isolator
+                </span>
+                <p className="text-[11px] leading-snug flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                  <span className="text-[var(--st-ink-muted)] font-medium">{stemSummaryLabel}</span>
+                  <span className="text-[var(--st-ink-disabled)]">·</span>
+                  <span className="font-mono tabular-nums text-[var(--st-peach-ink)]">
+                    Vocals {vocalLevelPct}%
+                  </span>
+                  <span className="text-[var(--st-ink-disabled)]">·</span>
+                  <span className="font-mono tabular-nums text-[var(--st-sky-ink)]">
+                    BGM {bgmLevelPct}%
+                  </span>
+                </p>
+              </div>
+
+              {stemBalance !== 0 && (
+                <button
+                  type="button"
+                  onClick={() => applyStemBalanceChange(0, true)}
+                  className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--st-border)] bg-[var(--st-card)] text-xs font-semibold text-[var(--st-ink)] hover:border-[#08CB00] transition-colors cursor-pointer shrink-0 active:scale-[0.98]"
+                >
+                  <RotateCcw className="w-3 h-3 text-[var(--st-aqua-ink)]" />
+                  <span>Reset</span>
+                </button>
+              )}
+            </div>
+
+            <div className="space-y-1">
+              <input
+                type="range"
+                min={-100}
+                max={100}
+                step={5}
+                value={stemBalance}
+                aria-label="Vocal and background music isolation slider"
+                onChange={(e) => applyStemBalanceChange(Number(e.target.value), false)}
+                className="studio-slider w-full cursor-pointer"
+              />
+              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-[11px]">
+                <span className="leading-tight text-[var(--st-sky-ink)]">
+                  <span className="sm:hidden">−100% BGM</span>
+                  <span className="hidden sm:inline">−100% Vocal Remover (BGM Boost)</span>
+                </span>
+                <span className="font-mono tabular-nums text-[var(--st-green-ink)] font-bold text-center">
+                  {stemBalance > 0 ? `+${stemBalance}%` : `${stemBalance}%`}
+                </span>
+                <span className="text-right leading-tight text-[var(--st-peach-ink)]">
+                  <span className="sm:hidden">+100% Vocals</span>
+                  <span className="hidden sm:inline">+100% BGM Remover (A Cappella)</span>
+                </span>
+              </div>
+            </div>
+
+            <div
+              role="radiogroup"
+              aria-label="Vocal and BGM isolation preset"
+              className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1"
+            >
+              {STEM_ISOLATION_MODES.map((mode) => {
+                const active =
+                  mode.balance === 0
+                    ? stemBalance === 0
+                    : mode.balance < 0
+                      ? stemBalance <= -85
+                      : stemBalance >= 85;
+                return (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => applyStemBalanceChange(mode.balance, true)}
+                    className={`min-h-[54px] min-w-0 text-left px-3.5 py-2.5 rounded-xl border transition-colors cursor-pointer active:scale-[0.98] ${
+                      active
+                        ? 'border-[#08CB00] bg-[#08CB00]/14'
+                        : 'border-[var(--st-border)] bg-[var(--st-card)] hover:border-[var(--st-border-strong)]'
+                    }`}
+                  >
+                    <span
+                      className={`block text-xs font-bold leading-snug ${
+                        active ? 'text-[var(--st-green-ink)]' : 'text-[var(--st-ink)]'
+                      }`}
+                    >
+                      {mode.label}
+                    </span>
+                    <p className="text-[11px] text-[var(--st-ink-muted)] mt-0.5 leading-snug">
+                      {mode.detail}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Format & Export Console */}
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5 border-t border-[var(--st-divider)] pt-4">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 min-w-0">
+            <span className="text-xs font-medium text-[var(--st-aqua-ink)] sm:mr-1">Format</span>
+            <div className="grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 rounded-xl bg-[var(--st-well)] border border-[var(--st-border)] w-full sm:w-auto">
               {(
                 [
-                  { id: 'mp3', label: 'MP3 (320k)' },
-                  { id: 'm4r', label: 'M4R (iPhone)' },
-                  { id: 'wav', label: 'WAV (Lossless)' },
+                  { id: 'mp3', label: 'MP3 (320k)', short: 'MP3' },
+                  { id: 'm4r', label: 'M4R (iPhone)', short: 'M4R' },
+                  { id: 'wav', label: 'WAV (Lossless)', short: 'WAV' },
                 ] as const
               ).map((fmt) => (
                 <button
                   key={fmt.id}
                   type="button"
                   onClick={() => setExportFormat(fmt.id)}
-                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`min-h-[44px] sm:min-h-[40px] min-w-0 px-2 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     exportFormat === fmt.id
-                      ? 'bg-[#1E2433] text-slate-100 border border-white/10'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-[var(--st-active)] text-[var(--st-ink)] border border-[#08CB00]/50 shadow-xs'
+                      : 'text-[var(--st-ink-muted)] hover:text-[var(--st-ink)]'
                   }`}
                 >
-                  {fmt.label}
+                  <span className="sm:hidden">{fmt.short}</span>
+                  <span className="hidden sm:inline">{fmt.label}</span>
                 </button>
               ))}
             </div>
           </div>
 
-          <button
-            type="button"
-            disabled={isExporting}
-            onClick={handleDownloadRingtone}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#E5A93C] text-[#0B0E14] text-sm font-semibold hover:bg-[#eab44f] disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            {isExporting ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Mastering Ringtone...
-              </>
-            ) : (
-              <>
-                <Download className="w-4 h-4" />
-                Download {exportFormat.toUpperCase()} Ringtone
-              </>
-            )}
-          </button>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 w-full xl:w-auto">
+            {/* Interactive Security CAPTCHA Gate to Prevent Automated/Rate-Limited Exports */}
+            <div className="w-full sm:w-auto sm:min-w-[260px]">
+              <SecurityCaptcha
+                scope="export"
+                compact
+                highlighted={exportVerifyPrompt}
+                disabled={isExporting || exportCooldownSec > 0}
+                onVerified={(grant) => {
+                  setExportHumanToken(grant.token);
+                  setExportTokenExpiresAt(grant.expiresAt);
+                  setExportHumanStatus('verified');
+                  setExportVerifyPrompt(false);
+                  setExportError(null);
+                }}
+                onExpired={() => {
+                  setExportHumanToken(null);
+                  setExportTokenExpiresAt(0);
+                  setExportHumanStatus('idle');
+                }}
+              />
+            </div>
+
+            <button
+              type="button"
+              disabled={isExporting || exportCooldownSec > 0}
+              onClick={handleDownloadRingtone}
+              className="min-h-[50px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-2.5 rounded-full bg-[#08CB00] text-black text-sm font-bold whitespace-nowrap shrink-0 hover:brightness-110 disabled:opacity-60 transition-all cursor-pointer active:scale-[0.98] shadow-md shadow-[#08CB00]/20"
+            >
+              {isExporting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                  <span>Exporting...</span>
+                </>
+              ) : exportCooldownSec > 0 ? (
+                <span>Wait {exportCooldownSec}s</span>
+              ) : (
+                <>
+                  <Download className="w-4 h-4 shrink-0" />
+                  <span>Export {exportFormat.toUpperCase()}</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
 
         {exportNotice && (
-          <div className="flex items-center gap-2.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-200">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-            <span>{exportNotice}</span>
+          <div className="flex items-center gap-2.5 rounded-xl border border-[#08CB00]/40 bg-[#08CB00]/12 px-4 py-3 text-xs font-medium text-[var(--st-ink)]">
+            <CheckCircle2 className="w-4 h-4 text-[var(--st-green-ink)] shrink-0" />
+            <span className="truncate">{exportNotice}</span>
           </div>
         )}
 
         {exportError && (
           <div
             role="alert"
-            className="flex items-center gap-2.5 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-xs text-red-200"
+            className="flex items-center gap-2.5 rounded-xl border border-[#FFA239]/45 bg-[#FFA239]/12 px-4 py-3 text-xs text-[var(--st-peach-ink)]"
           >
-            <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+            <AlertCircle className="w-4 h-4 text-[var(--st-amber-ink)] shrink-0" />
             <span>{exportError}</span>
           </div>
         )}
       </section>
 
-      {/* Top 3 Mood-Matched Candidate Clips */}
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div>
-            <h2 className="text-xl font-semibold text-slate-100">
-              Top 3 Mood-Matched Clips
-            </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Compare the strongest 30-second selections for {selectedMoods.map(moodLabel).join(' & ')}
-            </p>
-          </div>
-        </div>
+      {/* Top Clips */}
+      <section className="space-y-3.5">
+        <h2 className="text-xl font-bold text-[var(--st-ink)]">Top Clips</h2>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5 sm:gap-4">
           {analysis.topCandidates.map((candidate, index) => {
             const isSelected = activeSelectionId === candidate.id;
+            const focalCropClass = ['object-left', 'object-center', 'object-right'][index % 3];
             return (
               <button
                 key={candidate.id}
                 type="button"
                 onClick={() => selectCandidate(candidate)}
-                className={`text-left rounded-xl border p-5 transition-colors flex flex-col justify-between gap-4 cursor-pointer ${
+                className={`group relative overflow-hidden text-left rounded-2xl border bg-black p-4 sm:p-5 transition-all flex flex-col justify-between gap-3.5 cursor-pointer active:scale-[0.99] ${
                   isSelected
-                    ? 'border-[#E5A93C] bg-[#E5A93C]/8'
-                    : 'border-white/10 bg-[#131720] hover:border-white/25'
+                    ? 'border-[#08CB00] shadow-lg shadow-[#08CB00]/10'
+                    : 'border-[#FFFDF6]/14 hover:border-[#FFFDF6]/35'
                 }`}
               >
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-medium text-[#E5A93C]">
-                      Option {index + 1} · {candidate.sectionType}
+                <img
+                  src={bannerBackdropSrc}
+                  alt=""
+                  aria-hidden="true"
+                  referrerPolicy="no-referrer"
+                  className={`absolute inset-0 w-full h-full object-cover ${focalCropClass} pointer-events-none select-none scale-125 blur-xl saturate-125 transition-all duration-300 group-hover:scale-135 motion-reduce:transform-none ${
+                    isSelected
+                      ? 'opacity-60'
+                      : hasOriginalArt
+                        ? 'opacity-45 group-hover:opacity-60'
+                        : 'opacity-40 group-hover:opacity-55'
+                  }`}
+                />
+                <div
+                  aria-hidden="true"
+                  className={`absolute inset-0 pointer-events-none transition-opacity duration-300 ${
+                    isSelected
+                      ? 'bg-gradient-to-br from-black/82 via-[#08CB00]/12 to-black/92'
+                      : 'bg-gradient-to-br from-black/84 via-black/70 to-black/92'
+                  }`}
+                />
+
+                <div className="relative z-10 space-y-2.5 w-full">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-[#08CB00] truncate">
+                      Pick {index + 1} · {candidate.sectionType}
                     </span>
-                    <span className="font-mono tabular-nums text-slate-400">
-                      {formatTimecode(candidate.startSec)} – {formatTimecode(candidate.endSec)}
-                    </span>
+                    <CircularPlayButton
+                      asSpan
+                      size="md"
+                      variant="card"
+                      selected={isSelected}
+                      isPlaying={isSelected && playbackMode === 'ringtone'}
+                      progress={isSelected ? clipProgress : 0}
+                    />
                   </div>
 
-                  <h3 className="text-base font-semibold text-slate-100">{candidate.title}</h3>
-
-                  <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-400">
-                    <span>{candidate.energyLevel} Energy</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{candidate.matchedMoods.map(moodLabel).join(' / ')}</span>
+                  <div>
+                    <h3 className="text-base font-bold text-[#FFFDF6]">{candidate.title}</h3>
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#9ED3DC] mt-1">
+                      <span className="font-mono tabular-nums text-[#97D7FF]">
+                        {formatTimecode(candidate.startSec)} – {formatTimecode(candidate.endSec)}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span className="text-[#FFA239] font-medium">{candidate.energyLevel}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{candidate.matchedMoods.map(moodLabel).join(' / ')}</span>
+                    </div>
                   </div>
 
-                  <p className="text-xs text-slate-300 leading-relaxed">
-                    {candidate.reason}
-                  </p>
+                  <p className="text-xs text-[#FFFDF6]/80 leading-relaxed">{candidate.reason}</p>
                 </div>
 
                 {candidate.lyricSnippet && (
-                  <p className="text-xs italic text-slate-400 border-t border-white/8 pt-3 line-clamp-2">
+                  <p className="relative z-10 text-xs italic text-[#FFB996] border-t border-[#FFFDF6]/12 pt-2.5 line-clamp-2 w-full">
                     &ldquo;{candidate.lyricSnippet}&rdquo;
                   </p>
                 )}
@@ -558,27 +1261,19 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
         </div>
       </section>
 
-      {/* Full Analyzed Song Section List Across All Categories & Levels */}
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h2 className="text-xl font-semibold text-slate-100">
-              Complete Song Breakdown
-            </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Every detected section across all mood categories and energy levels—click any row to load its 30s ringtone window
-            </p>
-          </div>
+      {/* Song Sections */}
+      <section className="space-y-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h2 className="text-xl font-bold text-[var(--st-ink)]">Song Sections</h2>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Mood Filter */}
+          <div className="grid grid-cols-2 sm:flex items-center gap-2">
             <select
               aria-label="Filter sections by mood"
               value={moodFilter}
               onChange={(e) => setMoodFilter(e.target.value as 'all' | MoodId)}
-              className="px-3 py-1.5 rounded-lg border border-white/12 bg-[#131720] text-xs text-slate-200 focus:outline-none focus:border-[#E5A93C]"
+              className="min-h-[44px] px-3 py-1.5 rounded-xl border border-[var(--st-border)] bg-[var(--st-card)] text-xs font-medium text-[var(--st-ink)] focus:outline-none focus:border-[#08CB00]"
             >
-              <option value="all">All Mood Categories</option>
+              <option value="all">All Moods</option>
               {availableMoodFilters.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.label}
@@ -586,14 +1281,13 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
               ))}
             </select>
 
-            {/* Energy Level Filter */}
             <select
               aria-label="Filter sections by intensity level"
               value={energyFilter}
               onChange={(e) => setEnergyFilter(e.target.value as 'all' | EnergyLevel)}
-              className="px-3 py-1.5 rounded-lg border border-white/12 bg-[#131720] text-xs text-slate-200 focus:outline-none focus:border-[#E5A93C]"
+              className="min-h-[44px] px-3 py-1.5 rounded-xl border border-[var(--st-border)] bg-[var(--st-card)] text-xs font-medium text-[var(--st-ink)] focus:outline-none focus:border-[#08CB00]"
             >
-              <option value="all">All Intensity Levels</option>
+              <option value="all">All Levels</option>
               <option value="Peak">Peak Level</option>
               <option value="High">High Level</option>
               <option value="Medium">Medium Level</option>
@@ -602,63 +1296,66 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
           </div>
         </div>
 
-        <div className="rounded-xl border border-white/10 bg-[#131720] overflow-hidden">
+        <div className="rounded-2xl border border-[var(--st-border)] bg-[var(--st-card)] overflow-hidden shadow-sm">
           {filteredSections.length === 0 ? (
-            <div className="px-6 py-10 text-center text-sm text-slate-400">
-              No sections match that mood and level filter. Reset the filters to view the full song map.
+            <div className="px-6 py-10 text-center text-sm text-[var(--st-aqua-ink)]">
+              No matching sections.
             </div>
           ) : (
-            <div className="divide-y divide-white/8">
-              {filteredSections.map((sec) => {
+            <div className="divide-y divide-[var(--st-divider)]">
+              {filteredSections.map((sec, idx) => {
                 const isSelected = activeSelectionId === sec.id;
                 return (
                   <button
                     key={sec.id}
                     type="button"
                     onClick={() => selectSongSection(sec)}
-                    className={`w-full text-left px-5 py-3.5 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-3 cursor-pointer ${
-                      isSelected ? 'bg-[#E5A93C]/10' : 'hover:bg-white/[0.03]'
+                    className={`group w-full min-h-[68px] text-left px-3.5 sm:px-5 py-3.5 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 cursor-pointer ${
+                      isSelected ? 'bg-[#08CB00]/12' : 'hover:bg-[var(--st-hover-bg)]'
                     }`}
                   >
-                    <div className="space-y-1 min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2 text-xs">
-                        <span className="text-sm font-semibold text-slate-100">
-                          {sec.sectionName}
-                        </span>
-                        <span className="text-slate-600" aria-hidden="true">
-                          ·
-                        </span>
-                        <span className="text-[#E5A93C] font-medium">
-                          {moodLabel(sec.primaryMood)}
-                        </span>
-                        {sec.moods.length > 1 && (
-                          <>
-                            <span className="text-slate-600" aria-hidden="true">
-                              ·
-                            </span>
-                            <span className="text-slate-400">
-                              Also fits {sec.moods.filter((m) => m !== sec.primaryMood).map(moodLabel).join(', ')}
-                            </span>
-                          </>
-                        )}
-                        <span className="text-slate-600" aria-hidden="true">
-                          ·
-                        </span>
-                        <span className="text-slate-300">{sec.energyLevel} Level</span>
-                      </div>
+                    <div className="flex items-start sm:items-center gap-3 sm:gap-3.5 min-w-0 flex-1 w-full">
+                      <span className="mt-0.5 sm:mt-0 shrink-0">
+                        <CircularPlayButton
+                          asSpan
+                          size="md"
+                          variant="row"
+                          selected={isSelected}
+                          isPlaying={isSelected && playbackMode === 'ringtone'}
+                          progress={isSelected ? clipProgress : 0}
+                        />
+                      </span>
 
-                      <p className="text-xs text-slate-400 truncate">
-                        {sec.musicalCue}
-                        {sec.lyricSnippet ? ` — "${sec.lyricSnippet}"` : ''}
-                      </p>
+                      <div className="space-y-0.5 min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                          <span className="text-sm font-bold text-[var(--st-ink)]">
+                            {idx + 1}. {sec.sectionName}
+                          </span>
+                          <span className="text-[var(--st-ink-disabled)]" aria-hidden="true">
+                            ·
+                          </span>
+                          <span className="text-[var(--st-green-ink)] font-semibold">
+                            {moodLabel(sec.primaryMood)}
+                          </span>
+                          <span className="text-[var(--st-ink-disabled)]" aria-hidden="true">
+                            ·
+                          </span>
+                          <span className="text-[var(--st-amber-ink)] font-medium">{sec.energyLevel}</span>
+                        </div>
+
+                        <p className="text-xs text-[var(--st-ink-muted)] line-clamp-2 sm:truncate leading-relaxed">
+                          {sec.musicalCue}
+                          {sec.lyricSnippet ? ` — "${sec.lyricSnippet}"` : ''}
+                        </p>
+                      </div>
                     </div>
 
-                    <div className="flex items-center gap-4 shrink-0 text-xs font-mono tabular-nums">
-                      <span className="text-slate-400">
-                        Section {formatTimecode(sec.sectionStartSec)}–{formatTimecode(sec.sectionEndSec)}
+                    <div className="flex items-center gap-3 pl-[52px] sm:pl-0 shrink-0 text-left sm:text-right text-xs font-mono tabular-nums">
+                      <span className="hidden sm:inline text-[var(--st-ink-faint)]">
+                        {formatTimecode(sec.sectionStartSec)}–{formatTimecode(sec.sectionEndSec)}
                       </span>
-                      <span className="text-slate-100 font-medium">
-                        30s Cut {formatTimecode(sec.ringtoneStartSec)}–{formatTimecode(sec.ringtoneEndSec)}
+                      <span className="text-[var(--st-sky-ink)] font-semibold">
+                        {formatTimecode(sec.ringtoneStartSec)}–{formatTimecode(sec.ringtoneEndSec)}
                       </span>
                     </div>
                   </button>
