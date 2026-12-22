@@ -38,6 +38,8 @@ export default defineConfig(() => {
             /^\/sitemap\.xml$/,
             /^\/llms/,
             /^\/manifest\.webmanifest$/,
+            /^\/RingtoneStudio\.apk$/,
+            /^\/app-release\.apk$/,
           ],
           runtimeCaching: [
             {

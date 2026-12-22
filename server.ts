@@ -2083,6 +2083,22 @@ async function createServer() {
     res.json(buildPublicMetaPayload(baseUrl));
   });
 
+  app.get(['/api/download-app', '/RingtoneStudio.apk', '/app-release.apk'], (_req, res) => {
+    const candidates = [
+      path.resolve(__dirname, 'app-release.apk'),
+      path.resolve(__dirname, 'public', 'app-release.apk'),
+    ];
+    const apkPath = candidates.find((p) => fs.existsSync(p));
+    if (!apkPath) {
+      res.status(404).json({ error: 'Android APK package not found on server.' });
+      return;
+    }
+    res.setHeader('Content-Type', 'application/vnd.android.package-archive');
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.download(apkPath, 'RingtoneStudio.apk');
+  });
+
   app.post('/api/human-verify/challenge', (req, res) => {
     const ctx = getVerifyContext(req);
     const limit = checkRateLimit('verify-challenge', ctx.ip, 12, 60_000);
