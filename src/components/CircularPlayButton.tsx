@@ -8,6 +8,7 @@ interface CircularPlayButtonProps {
   variant?: 'primary' | 'card' | 'row';
   selected?: boolean;
   asSpan?: boolean;
+  artworkSrc?: string;
   ariaLabel?: string;
   onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
 }
@@ -40,6 +41,7 @@ export const CircularPlayButton: React.FC<CircularPlayButtonProps> = ({
   variant = 'primary',
   selected = false,
   asSpan = false,
+  artworkSrc,
   ariaLabel,
   onClick,
 }) => {
@@ -49,9 +51,21 @@ export const CircularPlayButton: React.FC<CircularPlayButtonProps> = ({
   const circumference = 2 * Math.PI * r;
   const dashOffset = circumference * (1 - clamped);
   const showProgressArc = isPlaying || clamped > 0.005;
+  const hasArtwork = Boolean(artworkSrc);
 
   let innerSurfaceClass = '';
-  if (isPlaying) {
+  if (hasArtwork) {
+    if (isPlaying) {
+      innerSurfaceClass =
+        'text-white ring-2 ring-[var(--st-accent)] shadow-md';
+    } else if (variant === 'primary' || selected) {
+      innerSurfaceClass =
+        'text-white ring-1 ring-[var(--st-accent)] shadow-sm';
+    } else {
+      innerSurfaceClass =
+        'text-white border border-white/30 shadow-sm group-hover:border-[var(--st-accent)]';
+    }
+  } else if (isPlaying) {
     innerSurfaceClass =
       'studio-btn-primary shadow-md';
   } else if (variant === 'primary' || selected) {
@@ -110,13 +124,38 @@ export const CircularPlayButton: React.FC<CircularPlayButtonProps> = ({
       </svg>
 
       <span
-        className={`relative z-10 ${cfg.inner} rounded-full flex items-center justify-center transition-all duration-200 ${innerSurfaceClass}`}
+        className={`relative z-10 ${cfg.inner} rounded-full overflow-hidden flex items-center justify-center transition-all duration-200 ${innerSurfaceClass}`}
       >
-        {isPlaying ? (
-          <Pause className={`${cfg.icon} fill-current`} />
-        ) : (
-          <Play className={`${cfg.icon} fill-current ml-0.5`} />
+        {hasArtwork && (
+          <>
+            <img
+              src={artworkSrc}
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              className={`absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none transition-transform duration-200 ${
+                isPlaying ? 'scale-110' : 'group-hover:scale-110'
+              }`}
+            />
+            <span
+              aria-hidden="true"
+              className={`absolute inset-0 transition-colors duration-200 ${
+                isPlaying
+                  ? 'bg-black/40'
+                  : variant === 'primary' || selected
+                    ? 'bg-black/45 group-hover:bg-black/35'
+                    : 'bg-black/52 group-hover:bg-black/36'
+              }`}
+            />
+          </>
         )}
+        <span className="relative z-10 flex items-center justify-center">
+          {isPlaying ? (
+            <Pause className={`${cfg.icon} fill-current drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)]`} />
+          ) : (
+            <Play className={`${cfg.icon} fill-current ml-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)]`} />
+          )}
+        </span>
       </span>
     </>
   );

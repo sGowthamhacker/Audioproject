@@ -15,6 +15,10 @@ import {
   BookOpen,
   Info,
   Mail,
+  Lock,
+  Settings,
+  Check,
+  X,
 } from 'lucide-react';
 import {
   MOOD_CATEGORIES,
@@ -53,7 +57,7 @@ import { MarqueeText } from './components/MarqueeText';
 import { BrandLogo } from './components/BrandLogo';
 import { AdminManagerPage } from './components/AdminManagerPage';
 import { ADMIN_LIGHT_THEMES, ADMIN_THEME_LIST, AdminLightThemeId } from './components/admin/adminThemes';
-import { PWAInstallButton } from './components/PWAInstallButton';
+import { PWAInstallButton, useIsInsideInstalledApp } from './components/PWAInstallButton';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { HomeHeroBanner, HomeLandingContent } from './components/HomeLandingSections';
 import {
@@ -143,6 +147,9 @@ export default function App() {
   const savedAudioRef = useRef<HTMLAudioElement | null>(null);
   const savedAudioUrlRef = useRef<string | null>(null);
   const attemptedArtworkIdsRef = useRef<Set<string>>(new Set());
+  const mobileSettingsRef = useRef<HTMLDivElement | null>(null);
+  const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false);
+  const isInsideApp = useIsInsideInstalledApp();
 
   const routeInfo = resolvePageMeta(pathname);
   const isHomeRoute = pathname === '/';
@@ -220,6 +227,29 @@ export default function App() {
       cancelled = true;
     };
   }, [step, savedClips, savedArtworks]);
+
+  useEffect(() => {
+    if (!mobileSettingsOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (
+        mobileSettingsRef.current &&
+        !mobileSettingsRef.current.contains(e.target as Node)
+      ) {
+        setMobileSettingsOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileSettingsOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileSettingsOpen]);
 
   useEffect(() => {
     return () => {
@@ -335,21 +365,28 @@ export default function App() {
     canonicalLink.href = canonicalUrl;
   }, [pathname]);
 
-  const navigateTo = useCallback((nextPath: string, nextStep?: StudioStep) => {
-    const normalized = normalizePathname(nextPath);
-    if (typeof window !== 'undefined' && normalizePathname(window.location.pathname) !== normalized) {
-      window.history.pushState({}, '', normalized);
-    }
-    setPathname(normalized);
-    if (nextStep) {
-      setStep(nextStep);
-    } else if (normalized === '/') {
-      setStep('source');
-    }
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  }, []);
+  const navigateTo = useCallback(
+    (nextPath: string, nextStep?: StudioStep) => {
+      if (nextStep === 'mood' && !track) return;
+      if (nextStep === 'studio' && (!track || !analysis)) return;
+
+      setMobileSettingsOpen(false);
+      const normalized = normalizePathname(nextPath);
+      if (typeof window !== 'undefined' && normalizePathname(window.location.pathname) !== normalized) {
+        window.history.pushState({}, '', normalized);
+      }
+      setPathname(normalized);
+      if (nextStep) {
+        setStep(nextStep);
+      } else if (normalized === '/') {
+        setStep('source');
+      }
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    },
+    [track, analysis]
+  );
 
   const navigateToStudioTool = useCallback(() => {
     if (pathname !== '/') {
@@ -453,6 +490,9 @@ export default function App() {
         if (pollData.status === 'completed' && pollData.result) {
           setAnalysis(pollData.result);
           setStep('studio');
+          if (typeof window !== 'undefined') {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
           return;
         }
 
@@ -476,6 +516,7 @@ export default function App() {
   };
 
   const handleResetStudio = () => {
+    setMobileSettingsOpen(false);
     analysisRunIdRef.current += 1;
     setIsAnalyzing(false);
     setAnalysisStage('');
@@ -830,7 +871,8 @@ export default function App() {
             </button>
           </nav>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Desktop / Tablet Right Controls */}
+          <div className="hidden md:flex items-center gap-1.5 sm:gap-2 shrink-0">
             <div
               role="group"
               aria-label="Glass theme presets"
@@ -867,17 +909,17 @@ export default function App() {
               aria-label={isLight ? 'Switch to dark mode' : 'Switch to light mode'}
               aria-pressed={isLight}
               title={isLight ? 'Switch to dark mode' : 'Switch to light mode'}
-              className="studio-btn-secondary min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98]"
+              className="studio-btn-secondary min-h-[40px] min-w-[40px] inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98]"
             >
               {isLight ? (
                 <>
-                  <Moon className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[var(--st-ink)] shrink-0" />
-                  <span className="hidden sm:inline">Dark</span>
+                  <Moon className="w-3.5 h-3.5 text-[var(--st-ink)] shrink-0" />
+                  <span>Dark</span>
                 </>
               ) : (
                 <>
-                  <Sun className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[#FFA239] shrink-0" />
-                  <span className="hidden sm:inline">Light</span>
+                  <Sun className="w-3.5 h-3.5 text-[#FFA239] shrink-0" />
+                  <span>Light</span>
                 </>
               )}
             </button>
@@ -885,10 +927,162 @@ export default function App() {
             <button
               type="button"
               onClick={handleResetStudio}
-              className="studio-btn-primary min-h-[44px] sm:min-h-[40px] px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98]"
+              className="studio-btn-primary min-h-[40px] px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98]"
             >
               New Audio
             </button>
+          </div>
+
+          {/* Mobile Right Controls: New Audio (left) + Gear Icon Menu (top right) */}
+          <div ref={mobileSettingsRef} className="flex md:hidden items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={handleResetStudio}
+              className="studio-btn-primary h-8 px-3 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98]"
+            >
+              New Audio
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileSettingsOpen((prev) => !prev)}
+              aria-label="Theme and display settings"
+              aria-expanded={mobileSettingsOpen}
+              aria-haspopup="dialog"
+              className={`w-8 h-8 rounded-full inline-flex items-center justify-center transition-all cursor-pointer active:scale-95 ${
+                mobileSettingsOpen ? 'studio-btn-active' : 'studio-btn-secondary'
+              }`}
+            >
+              <Settings
+                className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                  mobileSettingsOpen ? 'rotate-45 text-[var(--st-accent-ink)]' : 'text-[var(--st-ink)]'
+                }`}
+              />
+            </button>
+
+            {mobileSettingsOpen && (
+              <div
+                role="dialog"
+                aria-label="Appearance and theme settings"
+                className="absolute right-3 top-[calc(100%+6px)] w-[min(232px,calc(100vw-24px))] rounded-xl bg-[var(--st-card-solid)] border border-[var(--st-border-strong)] shadow-[0_18px_42px_-10px_rgba(0,0,0,0.28)] dark:shadow-[0_22px_48px_-10px_rgba(0,0,0,0.82)] p-3 space-y-2.5 z-50"
+              >
+                <div className="flex items-center justify-between gap-2 pb-1 border-b border-[var(--st-divider)]">
+                  <span className="text-[11px] font-bold tracking-tight text-[var(--st-ink)]">
+                    Theme &amp; Display
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setMobileSettingsOpen(false)}
+                    aria-label="Close settings menu"
+                    className="w-6 h-6 rounded-full bg-[var(--st-well)] hover:bg-[var(--st-active)] border border-[var(--st-border)] inline-flex items-center justify-center cursor-pointer transition-colors"
+                  >
+                    <X className="w-3 h-3 text-[var(--st-ink-muted)]" />
+                  </button>
+                </div>
+
+                {/* Light / Dark Toggle Mode */}
+                <div className="space-y-1">
+                  <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--st-ink-faint)] block">
+                    Mode
+                  </span>
+                  <div
+                    role="group"
+                    aria-label="App color mode"
+                    className="grid grid-cols-2 gap-1 p-0.5 rounded-lg bg-[var(--st-well)] border border-[var(--st-border)]"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setTheme('light')}
+                      aria-pressed={isLight}
+                      className={`h-7 rounded-md inline-flex items-center justify-center gap-1 text-[11px] font-semibold transition-all cursor-pointer ${
+                        isLight
+                          ? 'bg-[var(--st-active)] text-[var(--st-ink)] border border-[var(--st-accent-border)] shadow-xs'
+                          : 'text-[var(--st-ink-muted)] hover:text-[var(--st-ink)]'
+                      }`}
+                    >
+                      <Sun className={`w-3 h-3 ${isLight ? 'text-[#D97706]' : ''}`} />
+                      <span>Light</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTheme('dark')}
+                      aria-pressed={!isLight}
+                      className={`h-7 rounded-md inline-flex items-center justify-center gap-1 text-[11px] font-semibold transition-all cursor-pointer ${
+                        !isLight
+                          ? 'bg-[var(--st-active)] text-[var(--st-ink)] border border-[var(--st-accent-border)] shadow-xs'
+                          : 'text-[var(--st-ink-muted)] hover:text-[var(--st-ink)]'
+                      }`}
+                    >
+                      <Moon className={`w-3 h-3 ${!isLight ? 'text-[var(--st-accent-ink)]' : ''}`} />
+                      <span>Dark</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* All 5 Glass Themes */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 text-[10px]">
+                    <span className="font-semibold uppercase tracking-wide text-[var(--st-ink-faint)]">
+                      Themes
+                    </span>
+                    <span className="font-semibold text-[var(--st-accent-ink)]">
+                      {ADMIN_LIGHT_THEMES[glassTheme].label}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="App glass themes">
+                    {ADMIN_THEME_LIST.map((preset, idx) => {
+                      const selected = glassTheme === preset.id;
+                      const isLastOdd = idx === ADMIN_THEME_LIST.length - 1;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => handleSelectGlassTheme(preset.id)}
+                          className={`h-7 px-2 rounded-lg border inline-flex items-center justify-between gap-1.5 text-[11px] font-semibold transition-all cursor-pointer active:scale-[0.98] ${
+                            isLastOdd ? 'col-span-2' : ''
+                          } ${
+                            selected
+                              ? 'studio-btn-active'
+                              : 'bg-[var(--st-well)] border-[var(--st-border)] text-[var(--st-ink)] hover:border-[var(--st-border-strong)]'
+                          }`}
+                        >
+                          <span className="inline-flex items-center gap-1.5 min-w-0">
+                            <span
+                              aria-hidden="true"
+                              className="w-3 h-3 rounded-full border border-slate-900/25 dark:border-white/40 shrink-0"
+                              style={{
+                                background: `linear-gradient(135deg, ${preset.swatch} 15%, ${preset.accent} 92%)`,
+                              }}
+                            />
+                            <span className="truncate">{preset.label}</span>
+                          </span>
+                          {selected && (
+                            <Check className="w-3 h-3 text-[var(--st-accent-ink)] shrink-0" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* App APK Download (hidden automatically inside APK / installed PWA) */}
+                {!isInsideApp && (
+                  <div className="pt-2 border-t border-[var(--st-divider)]">
+                    <a
+                      href="/api/download-app"
+                      download="RingtoneStudio.apk"
+                      onClick={() => setMobileSettingsOpen(false)}
+                      className="h-8 w-full inline-flex items-center justify-center gap-1.5 px-2.5 rounded-lg studio-btn-secondary text-[11px] font-semibold cursor-pointer active:scale-[0.98]"
+                    >
+                      <Download className="w-3 h-3 text-[var(--st-accent-ink)] shrink-0" />
+                      <span>Install App (.apk)</span>
+                    </a>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </header>
@@ -1040,7 +1234,25 @@ export default function App() {
                               : 'hover:border-[var(--st-border-strong)] hover:-translate-y-0.5'
                           }`}
                         >
-                          {!isLight && (
+                          {isLight ? (
+                            <>
+                              <img
+                                src={backdropSrc}
+                                alt=""
+                                aria-hidden="true"
+                                referrerPolicy="no-referrer"
+                                className={`absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none transition-all duration-300 motion-reduce:transform-none ${
+                                  originalArt
+                                    ? 'scale-115 blur-xl opacity-34 saturate-135'
+                                    : 'scale-110 blur-xl opacity-24'
+                                }`}
+                              />
+                              <div
+                                aria-hidden="true"
+                                className="absolute inset-0 bg-gradient-to-r from-white/86 via-white/74 to-white/66 pointer-events-none"
+                              />
+                            </>
+                          ) : (
                             <>
                               <img
                                 src={backdropSrc}
@@ -1087,6 +1299,7 @@ export default function App() {
                                     asSpan
                                     size="sm"
                                     variant="primary"
+                                    artworkSrc={coverSrc}
                                     selected={isPlayingThis}
                                     isPlaying={isPlayingThis}
                                     progress={isPlayingThis ? savedPlayProgress : 0}
@@ -1294,12 +1507,12 @@ export default function App() {
         </div>
       </footer>
 
-      {/* Mobile Fixed Bottom Navigation Bar */}
+      {/* Mobile Fixed Bottom Navigation Bar: Studio, Mood (protected), Editor (protected), Saved */}
       <nav
         aria-label="Mobile navigation"
         className="md:hidden fixed bottom-0 left-0 right-0 z-40 studio-glass-chrome border-t border-[var(--st-border)] pb-[env(safe-area-inset-bottom)] transition-colors duration-200"
       >
-        <div className="grid grid-cols-5 items-center h-16 px-1">
+        <div className="grid grid-cols-4 items-center h-16 px-1.5">
           <a
             href="/"
             onClick={(e) => {
@@ -1313,30 +1526,81 @@ export default function App() {
             }`}
           >
             {isHomeRoute && activeStudioStep === 'source' && (
-              <span aria-hidden="true" className="absolute top-1 w-6 h-[2.5px] rounded-full bg-[var(--st-accent)]" />
+              <span aria-hidden="true" className="absolute top-1 w-7 h-[2.5px] rounded-full bg-[var(--st-accent)]" />
             )}
             <Disc3 className="w-5 h-5" />
             <span className="text-[10px] font-semibold tracking-tight leading-none">Studio</span>
           </a>
 
-          <a
-            href="/guides"
-            onClick={(e) => {
-              e.preventDefault();
-              navigateTo('/guides');
-            }}
-            className={`relative min-h-[48px] flex flex-col items-center justify-center gap-1 rounded-xl transition-colors ${
-              pathname === '/guides' || pathname.startsWith('/guides/')
-                ? 'text-[var(--st-accent-ink)]'
-                : 'text-[var(--st-ink-muted)]'
-            }`}
-          >
-            {(pathname === '/guides' || pathname.startsWith('/guides/')) && (
-              <span aria-hidden="true" className="absolute top-1 w-6 h-[2.5px] rounded-full bg-[var(--st-accent)]" />
-            )}
-            <BookOpen className="w-5 h-5" />
-            <span className="text-[10px] font-semibold tracking-tight leading-none">Guides</span>
-          </a>
+          {(() => {
+            const moodLocked = !track;
+            const moodActive = isHomeRoute && activeStudioStep === 'mood';
+            return (
+              <button
+                type="button"
+                disabled={moodLocked}
+                aria-disabled={moodLocked}
+                aria-label={moodLocked ? 'Mood (Upload a song first)' : 'Mood'}
+                onClick={() => navigateTo('/', 'mood')}
+                className={`relative min-h-[48px] flex flex-col items-center justify-center gap-1 rounded-xl transition-colors ${
+                  moodLocked
+                    ? 'text-[var(--st-ink-disabled)] opacity-60 cursor-not-allowed'
+                    : moodActive
+                      ? 'text-[var(--st-accent-ink)] cursor-pointer'
+                      : 'text-[var(--st-ink-muted)] cursor-pointer'
+                }`}
+              >
+                {moodActive && (
+                  <span aria-hidden="true" className="absolute top-1 w-7 h-[2.5px] rounded-full bg-[var(--st-accent)]" />
+                )}
+                <span className="relative inline-flex items-center justify-center">
+                  <SlidersHorizontal className="w-5 h-5" />
+                  {moodLocked && (
+                    <Lock
+                      aria-hidden="true"
+                      className="w-2.5 h-2.5 absolute -top-1 -right-2 text-[var(--st-ink-faint)]"
+                    />
+                  )}
+                </span>
+                <span className="text-[10px] font-semibold tracking-tight leading-none">Mood</span>
+              </button>
+            );
+          })()}
+
+          {(() => {
+            const editorLocked = !track || !analysis;
+            const editorActive = isHomeRoute && activeStudioStep === 'studio';
+            return (
+              <button
+                type="button"
+                disabled={editorLocked}
+                aria-disabled={editorLocked}
+                aria-label={editorLocked ? 'Editor (Analyze mood first)' : 'Editor'}
+                onClick={() => navigateTo('/', 'studio')}
+                className={`relative min-h-[48px] flex flex-col items-center justify-center gap-1 rounded-xl transition-colors ${
+                  editorLocked
+                    ? 'text-[var(--st-ink-disabled)] opacity-60 cursor-not-allowed'
+                    : editorActive
+                      ? 'text-[var(--st-accent-ink)] cursor-pointer'
+                      : 'text-[var(--st-ink-muted)] cursor-pointer'
+                }`}
+              >
+                {editorActive && (
+                  <span aria-hidden="true" className="absolute top-1 w-7 h-[2.5px] rounded-full bg-[var(--st-accent)]" />
+                )}
+                <span className="relative inline-flex items-center justify-center">
+                  <Play className={`w-5 h-5 ${editorActive ? 'fill-[var(--st-accent-ink)]' : ''}`} />
+                  {editorLocked && (
+                    <Lock
+                      aria-hidden="true"
+                      className="w-2.5 h-2.5 absolute -top-1 -right-2 text-[var(--st-ink-faint)]"
+                    />
+                  )}
+                </span>
+                <span className="text-[10px] font-semibold tracking-tight leading-none">Editor</span>
+              </button>
+            );
+          })()}
 
           <button
             type="button"
@@ -1348,51 +1612,13 @@ export default function App() {
             }`}
           >
             {isHomeRoute && activeStudioStep === 'history' && (
-              <span aria-hidden="true" className="absolute top-1 w-6 h-[2.5px] rounded-full bg-[var(--st-accent)]" />
+              <span aria-hidden="true" className="absolute top-1 w-7 h-[2.5px] rounded-full bg-[var(--st-accent)]" />
             )}
             <ListMusic className="w-5 h-5" />
             <span className="text-[10px] font-semibold tracking-tight leading-none tabular-nums">
               Saved ({savedClips.length})
             </span>
           </button>
-
-          <a
-            href="/about"
-            onClick={(e) => {
-              e.preventDefault();
-              navigateTo('/about');
-            }}
-            className={`relative min-h-[48px] flex flex-col items-center justify-center gap-1 rounded-xl transition-colors ${
-              pathname === '/about'
-                ? 'text-[var(--st-accent-ink)]'
-                : 'text-[var(--st-ink-muted)]'
-            }`}
-          >
-            {pathname === '/about' && (
-              <span aria-hidden="true" className="absolute top-1 w-6 h-[2.5px] rounded-full bg-[var(--st-accent)]" />
-            )}
-            <Info className="w-5 h-5" />
-            <span className="text-[10px] font-semibold tracking-tight leading-none">About</span>
-          </a>
-
-          <a
-            href="/contact"
-            onClick={(e) => {
-              e.preventDefault();
-              navigateTo('/contact');
-            }}
-            className={`relative min-h-[48px] flex flex-col items-center justify-center gap-1 rounded-xl transition-colors ${
-              pathname === '/contact'
-                ? 'text-[var(--st-accent-ink)]'
-                : 'text-[var(--st-ink-muted)]'
-            }`}
-          >
-            {pathname === '/contact' && (
-              <span aria-hidden="true" className="absolute top-1 w-6 h-[2.5px] rounded-full bg-[var(--st-accent)]" />
-            )}
-            <Mail className="w-5 h-5" />
-            <span className="text-[10px] font-semibold tracking-tight leading-none">Contact</span>
-          </a>
         </div>
       </nav>
       <OfflineIndicator />

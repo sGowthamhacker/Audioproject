@@ -683,13 +683,21 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
         className="relative overflow-hidden rounded-2xl sm:rounded-3xl studio-glass-pane p-4 sm:p-7"
       >
         {theme === 'light' ? (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-24 -right-20 w-72 h-72 rounded-full opacity-25 blur-3xl"
-            style={{
-              background: 'radial-gradient(circle, var(--st-orb-a), var(--st-orb-b), transparent 70%)',
-            }}
-          />
+          <>
+            <img
+              src={bannerBackdropSrc}
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              className={`absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none ${
+                hasOriginalArt ? 'scale-115 blur-2xl opacity-35 saturate-135' : 'scale-110 opacity-28 blur-xl'
+              }`}
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-r from-white/84 via-white/70 to-white/64 pointer-events-none"
+            />
+          </>
         ) : (
           <>
             <img
@@ -784,6 +792,7 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
             <CircularPlayButton
               size="lg"
               variant="primary"
+              artworkSrc={artworkSrc}
               isPlaying={playbackMode === 'ringtone'}
               progress={clipProgress}
               ariaLabel={
@@ -826,30 +835,57 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
                 playFullSongFrom(playheadSec ?? 0);
               }
             }}
-            className={`relative overflow-hidden min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2.5 pl-2.5 pr-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98] ${
+            className={`group relative overflow-hidden min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2.5 pl-2.5 pr-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98] text-white border transition-all shadow-sm ${
               playbackMode === 'full'
-                ? 'studio-btn-active'
-                : 'studio-btn-secondary'
+                ? 'border-[var(--st-accent)] ring-2 ring-[var(--st-accent-soft)]'
+                : 'border-white/25 hover:border-[var(--st-accent)]'
             }`}
           >
+            <img
+              src={artworkSrc}
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              className="absolute inset-0 w-full h-full object-cover object-center scale-125 blur-[6px] saturate-135 pointer-events-none select-none transition-transform duration-300 group-hover:scale-135"
+            />
             <span
-              className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+              aria-hidden="true"
+              className={`absolute inset-0 transition-colors duration-200 ${
                 playbackMode === 'full'
-                  ? 'bg-[var(--st-accent)] text-white'
-                  : 'bg-[var(--st-chip-bg)] text-[var(--st-accent-ink)]'
+                  ? 'bg-black/50'
+                  : 'bg-black/58 group-hover:bg-black/46'
+              }`}
+            />
+            <span
+              className={`relative z-10 w-6 h-6 rounded-full overflow-hidden flex items-center justify-center shrink-0 border transition-colors ${
+                playbackMode === 'full'
+                  ? 'border-[var(--st-accent)]'
+                  : 'border-white/35'
               }`}
             >
-              {playbackMode === 'full' ? (
-                <Pause className="w-3 h-3 fill-current" />
-              ) : (
-                <Play className="w-3 h-3 fill-current ml-0.5" />
-              )}
+              <img
+                src={artworkSrc}
+                alt=""
+                aria-hidden="true"
+                referrerPolicy="no-referrer"
+                className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none"
+              />
+              <span aria-hidden="true" className="absolute inset-0 bg-black/40" />
+              <span className="relative z-10 flex items-center justify-center text-white">
+                {playbackMode === 'full' ? (
+                  <Pause className="w-3 h-3 fill-current drop-shadow-[0_1px_2px_rgba(0,0,0,0.75)]" />
+                ) : (
+                  <Play className="w-3 h-3 fill-current ml-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.75)]" />
+                )}
+              </span>
             </span>
-            <span>{playbackMode === 'full' ? 'Pause Full Song' : 'Play Full Song'}</span>
+            <span className="relative z-10 drop-shadow-[0_1px_2px_rgba(0,0,0,0.75)]">
+              {playbackMode === 'full' ? 'Pause Full Song' : 'Play Full Song'}
+            </span>
             {playbackMode === 'full' && (
               <span
                 aria-hidden="true"
-                className="absolute bottom-0 left-0 h-[2.5px] bg-[var(--st-accent)] transition-[width] duration-150"
+                className="absolute bottom-0 left-0 z-10 h-[2.5px] bg-[var(--st-accent)] transition-[width] duration-150"
                 style={{ width: `${Math.round(fullSongProgress * 100)}%` }}
               />
             )}
@@ -1215,15 +1251,29 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
                 }`}
               >
                 {theme === 'light' ? (
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -bottom-12 -right-12 w-40 h-40 rounded-full opacity-20 blur-2xl transition-opacity group-hover:opacity-35"
-                    style={{
-                      background: isSelected
-                        ? 'radial-gradient(circle, var(--st-accent-soft), transparent 70%)'
-                        : 'radial-gradient(circle, var(--st-orb-a), transparent 70%)',
-                    }}
-                  />
+                  <>
+                    <img
+                      src={bannerBackdropSrc}
+                      alt=""
+                      aria-hidden="true"
+                      referrerPolicy="no-referrer"
+                      className={`absolute inset-0 w-full h-full object-cover ${focalCropClass} pointer-events-none select-none scale-125 blur-xl saturate-135 transition-all duration-300 group-hover:scale-135 motion-reduce:transform-none ${
+                        isSelected
+                          ? 'opacity-45'
+                          : hasOriginalArt
+                            ? 'opacity-35 group-hover:opacity-50'
+                            : 'opacity-28 group-hover:opacity-40'
+                      }`}
+                    />
+                    <div
+                      aria-hidden="true"
+                      className={`absolute inset-0 pointer-events-none transition-opacity duration-300 ${
+                        isSelected
+                          ? 'bg-gradient-to-br from-white/78 via-white/62 to-[var(--st-accent-soft)]'
+                          : 'bg-gradient-to-br from-white/82 via-white/68 to-white/76'
+                      }`}
+                    />
+                  </>
                 ) : (
                   <>
                     <img
@@ -1259,6 +1309,7 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
                       asSpan
                       size="md"
                       variant="card"
+                      artworkSrc={artworkSrc}
                       selected={isSelected}
                       isPlaying={isSelected && playbackMode === 'ringtone'}
                       progress={isSelected ? clipProgress : 0}
@@ -1354,6 +1405,7 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
                           asSpan
                           size="md"
                           variant="row"
+                          artworkSrc={artworkSrc}
                           selected={isSelected}
                           isPlaying={isSelected && playbackMode === 'ringtone'}
                           progress={isSelected ? clipProgress : 0}

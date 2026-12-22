@@ -1,7 +1,106 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Download } from 'lucide-react';
 
+const IN_APP_SESSION_KEY = 'ringtone_studio_in_app_v1';
+
+interface AppWindow extends Window {
+  median?: unknown;
+  gonative?: unknown;
+  Capacitor?: { isNativePlatform?: () => boolean };
+  cordova?: unknown;
+  ReactNativeWebView?: unknown;
+  AndroidInterface?: unknown;
+}
+
+function detectInstalledApp(): boolean {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') {
+    return false;
+  }
+
+  try {
+    if (sessionStorage.getItem(IN_APP_SESSION_KEY) === '1') {
+      return true;
+    }
+  } catch {
+    // ignore storage errors
+  }
+
+  const nav = navigator as Navigator & { standalone?: boolean };
+  const win = window as AppWindow;
+  const ua = nav.userAgent || '';
+
+  const isStandaloneDisplay =
+    nav.standalone === true ||
+    Boolean(window.matchMedia?.('(display-mode: standalone)').matches) ||
+    Boolean(window.matchMedia?.('(display-mode: fullscreen)').matches) ||
+    Boolean(window.matchMedia?.('(display-mode: minimal-ui)').matches);
+
+  const isAndroidApkReferrer =
+    typeof document !== 'undefined' && document.referrer.startsWith('android-app://');
+
+  const isNativeBridge =
+    Boolean(
+      win.median ||
+        win.gonative ||
+        win.cordova ||
+        win.ReactNativeWebView ||
+        win.AndroidInterface
+    ) || Boolean(win.Capacitor?.isNativePlatform?.());
+
+  // Android WebView includes "; wv)" in UA; Median/GoNative apps include median/gonative or WebView UA
+  const isAppWebViewUa = /;\s*wv\)/i.test(ua) || /\b(median|gonative)\b/i.test(ua);
+
+  const detected =
+    isStandaloneDisplay || isAndroidApkReferrer || isNativeBridge || isAppWebViewUa;
+
+  if (detected) {
+    try {
+      sessionStorage.setItem(IN_APP_SESSION_KEY, '1');
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  return detected;
+}
+
+export function useIsInsideInstalledApp(): boolean {
+  const [isInsideApp, setIsInsideApp] = useState<boolean>(() => detectInstalledApp());
+
+  useEffect(() => {
+    const refreshDetection = () => {
+      if (detectInstalledApp()) {
+        setIsInsideApp(true);
+      }
+    };
+
+    refreshDetection();
+
+    // Catch delayed WebView/Median bridge injection shortly after load
+    const timerId = window.setTimeout(refreshDetection, 450);
+
+    const standaloneQuery = window.matchMedia?.('(display-mode: standalone)');
+    const onDisplayChange = () => {
+      setIsInsideApp(detectInstalledApp());
+    };
+    standaloneQuery?.addEventListener?.('change', onDisplayChange);
+
+    return () => {
+      window.clearTimeout(timerId);
+      standaloneQuery?.removeEventListener?.('change', onDisplayChange);
+    };
+  }, []);
+
+  return isInsideApp;
+}
+
 export const PWAInstallButton: React.FC = () => {
+  const isInsideApp = useIsInsideInstalledApp();
+
+  if (isInsideApp) {
+    return null;
+  }
+
   return (
     <a
       href="/api/download-app"

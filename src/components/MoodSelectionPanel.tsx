@@ -244,13 +244,20 @@ export const MoodSelectionPanel: React.FC<MoodSelectionPanelProps> = ({
           className="xl:col-span-4 relative overflow-hidden rounded-2xl sm:rounded-3xl studio-glass-pane flex flex-col justify-between"
         >
           {isLight ? (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-20 -right-16 w-60 h-60 rounded-full opacity-25 blur-3xl"
-              style={{
-                background: 'radial-gradient(circle, var(--st-orb-a), var(--st-orb-b), transparent 70%)',
-              }}
-            />
+            <>
+              <img
+                src={bannerBackdropSrc}
+                alt={`${track.title} banner backdrop`}
+                referrerPolicy="no-referrer"
+                className={`absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none ${
+                  hasOriginalArt ? 'scale-115 blur-2xl opacity-35 saturate-135' : 'scale-110 opacity-28 blur-xl'
+                }`}
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-white/86 via-white/72 to-white/64 pointer-events-none"
+              />
+            </>
           ) : (
             <>
               <img
@@ -300,6 +307,7 @@ export const MoodSelectionPanel: React.FC<MoodSelectionPanelProps> = ({
                       asSpan
                       size="md"
                       variant="primary"
+                      artworkSrc={artworkSrc}
                       selected={isPreviewingTrack}
                       isPlaying={isPreviewingTrack}
                       progress={previewProgress}
@@ -368,30 +376,57 @@ export const MoodSelectionPanel: React.FC<MoodSelectionPanelProps> = ({
                 <button
                   type="button"
                   onClick={toggleTrackPreview}
-                  className={`relative overflow-hidden min-h-[44px] flex-1 sm:flex-none xl:flex-1 inline-flex items-center justify-center gap-2 pl-2.5 pr-5 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98] ${
+                  className={`group relative overflow-hidden min-h-[44px] flex-1 sm:flex-none xl:flex-1 inline-flex items-center justify-center gap-2 pl-2.5 pr-5 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98] text-white border transition-all shadow-sm ${
                     isPreviewingTrack
-                      ? 'studio-btn-active'
-                      : 'studio-btn-primary'
+                      ? 'border-[var(--st-accent)] ring-2 ring-[var(--st-accent-soft)]'
+                      : 'border-white/25 hover:border-[var(--st-accent)]'
                   }`}
                 >
+                  <img
+                    src={artworkSrc}
+                    alt=""
+                    aria-hidden="true"
+                    referrerPolicy="no-referrer"
+                    className="absolute inset-0 w-full h-full object-cover object-center scale-125 blur-[6px] saturate-135 pointer-events-none select-none transition-transform duration-300 group-hover:scale-135"
+                  />
                   <span
-                    className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${
+                    aria-hidden="true"
+                    className={`absolute inset-0 transition-colors duration-200 ${
                       isPreviewingTrack
-                        ? 'bg-[var(--st-accent)] text-white'
-                        : 'bg-white/20 text-white'
+                        ? 'bg-black/48'
+                        : 'bg-black/56 group-hover:bg-black/44'
+                    }`}
+                  />
+                  <span
+                    className={`relative z-10 w-6 h-6 rounded-full overflow-hidden flex items-center justify-center shrink-0 border ${
+                      isPreviewingTrack
+                        ? 'border-[var(--st-accent)]'
+                        : 'border-white/35'
                     }`}
                   >
-                    {isPreviewingTrack ? (
-                      <Pause className="w-3 h-3 fill-current" />
-                    ) : (
-                      <Play className="w-3 h-3 fill-current ml-0.5" />
-                    )}
+                    <img
+                      src={artworkSrc}
+                      alt=""
+                      aria-hidden="true"
+                      referrerPolicy="no-referrer"
+                      className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none"
+                    />
+                    <span aria-hidden="true" className="absolute inset-0 bg-black/40" />
+                    <span className="relative z-10 flex items-center justify-center text-white">
+                      {isPreviewingTrack ? (
+                        <Pause className="w-3 h-3 fill-current drop-shadow-[0_1px_2px_rgba(0,0,0,0.75)]" />
+                      ) : (
+                        <Play className="w-3 h-3 fill-current ml-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.75)]" />
+                      )}
+                    </span>
                   </span>
-                  <span>{isPreviewingTrack ? 'Pause' : 'Preview'}</span>
+                  <span className="relative z-10 drop-shadow-[0_1px_2px_rgba(0,0,0,0.75)]">
+                    {isPreviewingTrack ? 'Pause' : 'Preview'}
+                  </span>
                   {isPreviewingTrack && (
                     <span
                       aria-hidden="true"
-                      className="absolute bottom-0 left-0 h-[2.5px] bg-[var(--st-accent)]"
+                      className="absolute bottom-0 left-0 z-10 h-[2.5px] bg-[var(--st-accent)]"
                       style={{ width: `${Math.round(previewProgress * 100)}%` }}
                     />
                   )}
