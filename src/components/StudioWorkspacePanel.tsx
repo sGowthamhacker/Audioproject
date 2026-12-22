@@ -676,26 +676,41 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
       : 0;
 
   return (
-    <div className="w-full pt-3 sm:pt-5 pb-28 md:pb-12 space-y-6 sm:space-y-8">
-      {/* Track Image Banner with Original Cover Art & Song Data */}
-      <div className="relative overflow-hidden rounded-2xl border border-[#FFFDF6]/14 bg-black p-4 sm:p-7">
-        <img
-          src={bannerBackdropSrc}
-          alt=""
-          aria-hidden="true"
-          referrerPolicy="no-referrer"
-          className={`absolute inset-0 w-full h-full object-cover pointer-events-none select-none ${
-            hasOriginalArt ? 'scale-110 blur-xl opacity-50 saturate-125' : 'opacity-65'
-          }`}
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-black/95 via-black/78 to-black/48 pointer-events-none"
-        />
+    <div className="w-full pt-2.5 sm:pt-5 pb-24 md:pb-12 space-y-5 sm:space-y-8">
+      {/* Track Frosted Glass Header with Original Cover Art & Song Data */}
+      <div
+        data-glass-pane
+        className="relative overflow-hidden rounded-2xl sm:rounded-3xl studio-glass-pane p-4 sm:p-7"
+      >
+        {theme === 'light' ? (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 -right-20 w-72 h-72 rounded-full opacity-25 blur-3xl"
+            style={{
+              background: 'radial-gradient(circle, var(--st-orb-a), var(--st-orb-b), transparent 70%)',
+            }}
+          />
+        ) : (
+          <>
+            <img
+              src={bannerBackdropSrc}
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              className={`absolute inset-0 w-full h-full object-cover pointer-events-none select-none ${
+                hasOriginalArt ? 'scale-110 blur-2xl opacity-35 saturate-125' : 'opacity-35 blur-lg'
+              }`}
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-r from-black/88 via-black/70 to-black/48 pointer-events-none"
+            />
+          </>
+        )}
 
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5 sm:gap-5 min-w-0">
-            <div className="relative w-18 h-18 sm:w-22 sm:h-22 rounded-2xl overflow-hidden bg-black border border-[#08CB00]/50 shadow-lg shadow-black/60 shrink-0 flex items-center justify-center">
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-4">
+          <div className="flex items-center gap-3 sm:gap-5 min-w-0">
+            <div className="relative w-16 h-16 sm:w-22 sm:h-22 rounded-xl sm:rounded-2xl overflow-hidden bg-[var(--st-well)] border border-[var(--st-accent-border)] shadow-md shrink-0 flex items-center justify-center">
               <img
                 src={artworkSrc}
                 alt={`${track.title} cover art`}
@@ -706,13 +721,13 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
                 style={{ animationDuration: '8s' }}
               />
               <span className="sr-only">
-                <Disc3 className="w-7 h-7 text-[#08CB00]" />
+                <Disc3 className="w-7 h-7 text-[var(--st-accent)]" />
               </span>
             </div>
 
             <div className="space-y-1 min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#9ED3DC]">
-                <span className="font-mono tabular-nums text-[#97D7FF]">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] sm:text-xs text-[var(--st-aqua-ink)]">
+                <span className="font-mono tabular-nums font-semibold text-[var(--st-sky-ink)]">
                   {formatClock(track.durationSec)}
                 </span>
                 <span aria-hidden="true">·</span>
@@ -724,18 +739,18 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
                 {meta?.codec && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="font-mono tabular-nums text-[#FFFDF6]/75">
+                    <span className="font-mono tabular-nums text-[var(--st-ink-muted)]">
                       {meta.codec}
                       {meta.bitrateKbps ? ` ${meta.bitrateKbps} kbps` : ''}
                     </span>
                   </>
                 )}
               </div>
-              <h1 className="text-lg sm:text-3xl font-bold tracking-tight text-[#FFFDF6] min-w-0">
+              <h1 className="text-lg sm:text-3xl font-bold tracking-tight text-[var(--st-ink)] min-w-0">
                 <MarqueeText text={track.title} speedSec={15} />
               </h1>
               {creditParts.length > 0 && (
-                <p className="text-xs sm:text-sm font-medium text-[#FFB996] truncate">
+                <p className="text-xs sm:text-sm font-medium text-[var(--st-amber-ink)] truncate">
                   {creditParts.join(' · ')}
                 </p>
               )}
@@ -748,9 +763,9 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
               stopPlayback();
               onChangeMoods();
             }}
-            className="min-h-[44px] w-full sm:w-auto lg:self-center inline-flex items-center justify-center sm:justify-start gap-2 px-4 py-2 rounded-full border border-[#FFFDF6]/20 bg-black/85 text-xs font-semibold text-[#FFFDF6] hover:border-[#08CB00]/70 transition-colors cursor-pointer shrink-0 active:scale-[0.98]"
+            className="studio-btn-secondary min-h-[44px] w-full sm:w-auto lg:self-center inline-flex items-center justify-center sm:justify-start gap-2 px-4 py-2 rounded-full text-xs font-semibold cursor-pointer shrink-0 active:scale-[0.98]"
           >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-[#08CB00] shrink-0" />
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--st-accent-ink)] shrink-0" />
             <span className="truncate max-w-[260px]">
               {selectedMoods.map(moodLabel).join(', ')}
             </span>
@@ -760,8 +775,9 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
 
       {/* Primary Waveform & Mastering Console */}
       <section
+        data-glass-pane
         aria-label="Waveform mastering studio"
-        className="rounded-2xl border border-[var(--st-border)] bg-[var(--st-card)] p-3.5 sm:p-6 space-y-5 shadow-sm"
+        className="rounded-2xl sm:rounded-3xl studio-glass-pane p-3.5 sm:p-6 space-y-4 sm:space-y-5"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3.5 min-w-0">
@@ -810,17 +826,17 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
                 playFullSongFrom(playheadSec ?? 0);
               }
             }}
-            className={`relative overflow-hidden min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2.5 pl-2.5 pr-4 py-2 rounded-full border text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98] ${
+            className={`relative overflow-hidden min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2.5 pl-2.5 pr-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98] ${
               playbackMode === 'full'
-                ? 'border-[#08CB00] bg-[#08CB00]/12 text-[var(--st-ink)] shadow-sm shadow-[#08CB00]/15'
-                : 'border-[var(--st-border)] bg-[var(--st-well)] text-[var(--st-ink)] hover:border-[var(--st-sky-ink)]/60'
+                ? 'studio-btn-active'
+                : 'studio-btn-secondary'
             }`}
           >
             <span
               className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors ${
                 playbackMode === 'full'
-                  ? 'bg-[#08CB00] text-black'
-                  : 'bg-[var(--st-chip-bg)] text-[var(--st-sky-ink)]'
+                  ? 'bg-[var(--st-accent)] text-white'
+                  : 'bg-[var(--st-chip-bg)] text-[var(--st-accent-ink)]'
               }`}
             >
               {playbackMode === 'full' ? (
@@ -833,7 +849,7 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
             {playbackMode === 'full' && (
               <span
                 aria-hidden="true"
-                className="absolute bottom-0 left-0 h-[2.5px] bg-[#08CB00] transition-[width] duration-150"
+                className="absolute bottom-0 left-0 h-[2.5px] bg-[var(--st-accent)] transition-[width] duration-150"
                 style={{ width: `${Math.round(fullSongProgress * 100)}%` }}
               />
             )}
@@ -891,9 +907,9 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
                     <button
                       type="button"
                       onClick={handleResetEq}
-                      className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--st-border)] bg-[var(--st-card)] text-xs font-semibold text-[var(--st-ink)] hover:border-[#08CB00] transition-colors cursor-pointer shrink-0 active:scale-[0.98]"
+                      className="studio-btn-secondary min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer shrink-0 active:scale-[0.98]"
                     >
-                      <RotateCcw className="w-3 h-3 text-[var(--st-aqua-ink)]" />
+                      <RotateCcw className="w-3 h-3 text-[var(--st-accent-ink)]" />
                       <span>Reset</span>
                     </button>
                   )}
@@ -911,16 +927,16 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
                         role="switch"
                         aria-checked={enabled}
                         onClick={() => handleToggleEqEnhancement(item.key)}
-                        className={`min-h-[68px] min-w-0 text-left px-3.5 py-2.5 rounded-xl border transition-all cursor-pointer active:scale-[0.98] flex flex-col justify-between gap-1.5 ${
+                        className={`min-h-[60px] sm:min-h-[68px] min-w-0 text-left px-3.5 py-2.5 rounded-xl border transition-all cursor-pointer active:scale-[0.98] flex flex-col justify-between gap-1.5 ${
                           enabled
-                            ? 'border-[#08CB00] bg-[#08CB00]/12'
+                            ? 'border-[var(--st-accent)] bg-[var(--st-accent-soft)]'
                             : 'border-[var(--st-border)] bg-[var(--st-card)] hover:border-[var(--st-border-strong)]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2 w-full">
                           <span
                             className={`text-xs font-bold leading-snug truncate ${
-                              enabled ? 'text-[var(--st-green-ink)]' : 'text-[var(--st-ink)]'
+                              enabled ? 'text-[var(--st-accent-ink)]' : 'text-[var(--st-ink)]'
                             }`}
                           >
                             {item.label}
@@ -928,13 +944,13 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
                           <span
                             aria-hidden="true"
                             className={`relative inline-flex items-center w-9 h-5 rounded-full transition-colors shrink-0 ${
-                              enabled ? 'bg-[#08CB00]' : 'bg-[var(--st-chip-bg)]'
+                              enabled ? 'bg-[var(--st-accent)]' : 'bg-[var(--st-chip-bg)]'
                             }`}
                           >
                             <span
                               className={`inline-block w-3.5 h-3.5 rounded-full transition-transform ${
                                 enabled
-                                  ? 'bg-black translate-x-[18px]'
+                                  ? 'bg-white shadow-xs translate-x-[18px]'
                                   : 'bg-[var(--st-ink-muted)] translate-x-[3px]'
                               }`}
                             />
@@ -1009,9 +1025,9 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
                 <button
                   type="button"
                   onClick={() => applyStemBalanceChange(0, true)}
-                  className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--st-border)] bg-[var(--st-card)] text-xs font-semibold text-[var(--st-ink)] hover:border-[#08CB00] transition-colors cursor-pointer shrink-0 active:scale-[0.98]"
+                  className="studio-btn-secondary min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer shrink-0 active:scale-[0.98]"
                 >
-                  <RotateCcw className="w-3 h-3 text-[var(--st-aqua-ink)]" />
+                  <RotateCcw className="w-3 h-3 text-[var(--st-accent-ink)]" />
                   <span>Reset</span>
                 </button>
               )}
@@ -1064,13 +1080,13 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
                     onClick={() => applyStemBalanceChange(mode.balance, true)}
                     className={`min-h-[54px] min-w-0 text-left px-3.5 py-2.5 rounded-xl border transition-colors cursor-pointer active:scale-[0.98] ${
                       active
-                        ? 'border-[#08CB00] bg-[#08CB00]/14'
+                        ? 'border-[var(--st-accent)] bg-[var(--st-accent-soft)]'
                         : 'border-[var(--st-border)] bg-[var(--st-card)] hover:border-[var(--st-border-strong)]'
                     }`}
                   >
                     <span
                       className={`block text-xs font-bold leading-snug ${
-                        active ? 'text-[var(--st-green-ink)]' : 'text-[var(--st-ink)]'
+                        active ? 'text-[var(--st-accent-ink)]' : 'text-[var(--st-ink)]'
                       }`}
                     >
                       {mode.label}
@@ -1103,7 +1119,7 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
                   onClick={() => setExportFormat(fmt.id)}
                   className={`min-h-[44px] sm:min-h-[40px] min-w-0 px-2 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     exportFormat === fmt.id
-                      ? 'bg-[var(--st-active)] text-[var(--st-ink)] border border-[#08CB00]/50 shadow-xs'
+                      ? 'bg-[var(--st-active)] text-[var(--st-ink)] border border-[var(--st-accent-border)] shadow-xs'
                       : 'text-[var(--st-ink-muted)] hover:text-[var(--st-ink)]'
                   }`}
                 >
@@ -1141,7 +1157,7 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
               type="button"
               disabled={isExporting || exportCooldownSec > 0}
               onClick={handleDownloadRingtone}
-              className="min-h-[50px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-2.5 rounded-full bg-[#08CB00] text-black text-sm font-bold whitespace-nowrap shrink-0 hover:brightness-110 disabled:opacity-60 transition-all cursor-pointer active:scale-[0.98] shadow-md shadow-[#08CB00]/20"
+              className="studio-btn-primary min-h-[52px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-2.5 rounded-full text-sm font-semibold whitespace-nowrap shrink-0 disabled:opacity-60 cursor-pointer active:scale-[0.98]"
             >
               {isExporting ? (
                 <>
@@ -1161,8 +1177,8 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
         </div>
 
         {exportNotice && (
-          <div className="flex items-center gap-2.5 rounded-xl border border-[#08CB00]/40 bg-[#08CB00]/12 px-4 py-3 text-xs font-medium text-[var(--st-ink)]">
-            <CheckCircle2 className="w-4 h-4 text-[var(--st-green-ink)] shrink-0" />
+          <div className="flex items-center gap-2.5 rounded-xl border border-[var(--st-accent-border)] bg-[var(--st-accent-soft)] px-4 py-3 text-xs font-medium text-[var(--st-ink)]">
+            <CheckCircle2 className="w-4 h-4 text-[var(--st-accent-ink)] shrink-0" />
             <span className="truncate">{exportNotice}</span>
           </div>
         )}
@@ -1180,9 +1196,9 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
 
       {/* Top Clips */}
       <section className="space-y-3.5">
-        <h2 className="text-xl font-bold text-[var(--st-ink)]">Top Clips</h2>
+        <h2 className="text-lg sm:text-xl font-bold text-[var(--st-ink)]">Top Clips</h2>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5 sm:gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4">
           {analysis.topCandidates.map((candidate, index) => {
             const isSelected = activeSelectionId === candidate.id;
             const focalCropClass = ['object-left', 'object-center', 'object-right'][index % 3];
@@ -1190,38 +1206,53 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
               <button
                 key={candidate.id}
                 type="button"
+                data-glass-pane
                 onClick={() => selectCandidate(candidate)}
-                className={`group relative overflow-hidden text-left rounded-2xl border bg-black p-4 sm:p-5 transition-all flex flex-col justify-between gap-3.5 cursor-pointer active:scale-[0.99] ${
+                className={`group relative overflow-hidden text-left rounded-2xl sm:rounded-3xl studio-glass-pane p-4 sm:p-5 transition-all flex flex-col justify-between gap-3.5 cursor-pointer active:scale-[0.99] hover:-translate-y-0.5 ${
                   isSelected
-                    ? 'border-[#08CB00] shadow-lg shadow-[#08CB00]/10'
-                    : 'border-[#FFFDF6]/14 hover:border-[#FFFDF6]/35'
+                    ? 'border-[var(--st-accent)] ring-2 ring-[var(--st-accent-soft)]'
+                    : 'hover:border-[var(--st-border-strong)]'
                 }`}
               >
-                <img
-                  src={bannerBackdropSrc}
-                  alt=""
-                  aria-hidden="true"
-                  referrerPolicy="no-referrer"
-                  className={`absolute inset-0 w-full h-full object-cover ${focalCropClass} pointer-events-none select-none scale-125 blur-xl saturate-125 transition-all duration-300 group-hover:scale-135 motion-reduce:transform-none ${
-                    isSelected
-                      ? 'opacity-60'
-                      : hasOriginalArt
-                        ? 'opacity-45 group-hover:opacity-60'
-                        : 'opacity-40 group-hover:opacity-55'
-                  }`}
-                />
-                <div
-                  aria-hidden="true"
-                  className={`absolute inset-0 pointer-events-none transition-opacity duration-300 ${
-                    isSelected
-                      ? 'bg-gradient-to-br from-black/82 via-[#08CB00]/12 to-black/92'
-                      : 'bg-gradient-to-br from-black/84 via-black/70 to-black/92'
-                  }`}
-                />
+                {theme === 'light' ? (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -bottom-12 -right-12 w-40 h-40 rounded-full opacity-20 blur-2xl transition-opacity group-hover:opacity-35"
+                    style={{
+                      background: isSelected
+                        ? 'radial-gradient(circle, var(--st-accent-soft), transparent 70%)'
+                        : 'radial-gradient(circle, var(--st-orb-a), transparent 70%)',
+                    }}
+                  />
+                ) : (
+                  <>
+                    <img
+                      src={bannerBackdropSrc}
+                      alt=""
+                      aria-hidden="true"
+                      referrerPolicy="no-referrer"
+                      className={`absolute inset-0 w-full h-full object-cover ${focalCropClass} pointer-events-none select-none scale-125 blur-xl saturate-125 transition-all duration-300 group-hover:scale-135 motion-reduce:transform-none ${
+                        isSelected
+                          ? 'opacity-45'
+                          : hasOriginalArt
+                            ? 'opacity-30 group-hover:opacity-45'
+                            : 'opacity-28 group-hover:opacity-40'
+                      }`}
+                    />
+                    <div
+                      aria-hidden="true"
+                      className={`absolute inset-0 pointer-events-none transition-opacity duration-300 ${
+                        isSelected
+                          ? 'bg-gradient-to-br from-black/82 via-[var(--st-accent-soft)] to-black/92'
+                          : 'bg-gradient-to-br from-black/84 via-black/70 to-black/92'
+                      }`}
+                    />
+                  </>
+                )}
 
                 <div className="relative z-10 space-y-2.5 w-full">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-[#08CB00] truncate">
+                    <span className="text-xs font-bold text-[var(--st-accent-ink)] truncate">
                       Pick {index + 1} · {candidate.sectionType}
                     </span>
                     <CircularPlayButton
@@ -1235,23 +1266,23 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
                   </div>
 
                   <div>
-                    <h3 className="text-base font-bold text-[#FFFDF6]">{candidate.title}</h3>
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#9ED3DC] mt-1">
-                      <span className="font-mono tabular-nums text-[#97D7FF]">
+                    <h3 className="text-base font-bold text-[var(--st-ink)]">{candidate.title}</h3>
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--st-aqua-ink)] mt-1">
+                      <span className="font-mono tabular-nums font-semibold text-[var(--st-sky-ink)]">
                         {formatTimecode(candidate.startSec)} – {formatTimecode(candidate.endSec)}
                       </span>
                       <span aria-hidden="true">·</span>
-                      <span className="text-[#FFA239] font-medium">{candidate.energyLevel}</span>
+                      <span className="text-[var(--st-amber-ink)] font-medium">{candidate.energyLevel}</span>
                       <span aria-hidden="true">·</span>
                       <span>{candidate.matchedMoods.map(moodLabel).join(' / ')}</span>
                     </div>
                   </div>
 
-                  <p className="text-xs text-[#FFFDF6]/80 leading-relaxed">{candidate.reason}</p>
+                  <p className="text-xs text-[var(--st-ink-muted)] leading-relaxed">{candidate.reason}</p>
                 </div>
 
                 {candidate.lyricSnippet && (
-                  <p className="relative z-10 text-xs italic text-[#FFB996] border-t border-[#FFFDF6]/12 pt-2.5 line-clamp-2 w-full">
+                  <p className="relative z-10 text-xs italic text-[var(--st-peach-ink)] border-t border-[var(--st-divider)] pt-2.5 line-clamp-2 w-full">
                     &ldquo;{candidate.lyricSnippet}&rdquo;
                   </p>
                 )}
@@ -1264,14 +1295,14 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
       {/* Song Sections */}
       <section className="space-y-3.5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h2 className="text-xl font-bold text-[var(--st-ink)]">Song Sections</h2>
+          <h2 className="text-lg sm:text-xl font-bold text-[var(--st-ink)]">Song Sections</h2>
 
           <div className="grid grid-cols-2 sm:flex items-center gap-2">
             <select
               aria-label="Filter sections by mood"
               value={moodFilter}
               onChange={(e) => setMoodFilter(e.target.value as 'all' | MoodId)}
-              className="min-h-[44px] px-3 py-1.5 rounded-xl border border-[var(--st-border)] bg-[var(--st-card)] text-xs font-medium text-[var(--st-ink)] focus:outline-none focus:border-[#08CB00]"
+              className="min-h-[44px] px-3 py-1.5 rounded-xl border border-[var(--st-border-strong)] bg-[var(--st-well)] text-sm sm:text-xs font-medium text-[var(--st-ink)] focus:outline-none focus:border-[var(--st-accent)]"
             >
               <option value="all">All Moods</option>
               {availableMoodFilters.map((m) => (
@@ -1285,7 +1316,7 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
               aria-label="Filter sections by intensity level"
               value={energyFilter}
               onChange={(e) => setEnergyFilter(e.target.value as 'all' | EnergyLevel)}
-              className="min-h-[44px] px-3 py-1.5 rounded-xl border border-[var(--st-border)] bg-[var(--st-card)] text-xs font-medium text-[var(--st-ink)] focus:outline-none focus:border-[#08CB00]"
+              className="min-h-[44px] px-3 py-1.5 rounded-xl border border-[var(--st-border-strong)] bg-[var(--st-well)] text-sm sm:text-xs font-medium text-[var(--st-ink)] focus:outline-none focus:border-[var(--st-accent)]"
             >
               <option value="all">All Levels</option>
               <option value="Peak">Peak Level</option>
@@ -1296,7 +1327,10 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[var(--st-border)] bg-[var(--st-card)] overflow-hidden shadow-sm">
+        <div
+          data-glass-pane
+          className="rounded-2xl sm:rounded-3xl studio-glass-pane overflow-hidden"
+        >
           {filteredSections.length === 0 ? (
             <div className="px-6 py-10 text-center text-sm text-[var(--st-aqua-ink)]">
               No matching sections.
@@ -1311,7 +1345,7 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
                     type="button"
                     onClick={() => selectSongSection(sec)}
                     className={`group w-full min-h-[68px] text-left px-3.5 sm:px-5 py-3.5 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 cursor-pointer ${
-                      isSelected ? 'bg-[#08CB00]/12' : 'hover:bg-[var(--st-hover-bg)]'
+                      isSelected ? 'bg-[var(--st-accent-soft)]' : 'hover:bg-[var(--st-hover-bg)]'
                     }`}
                   >
                     <div className="flex items-start sm:items-center gap-3 sm:gap-3.5 min-w-0 flex-1 w-full">
@@ -1350,8 +1384,8 @@ export const StudioWorkspacePanel: React.FC<StudioWorkspacePanelProps> = ({
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3 pl-[52px] sm:pl-0 shrink-0 text-left sm:text-right text-xs font-mono tabular-nums">
-                      <span className="hidden sm:inline text-[var(--st-ink-faint)]">
+                    <div className="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-3 pl-0 pt-1 sm:pt-0 shrink-0 text-xs font-mono tabular-nums">
+                      <span className="text-[var(--st-ink-faint)]">
                         {formatTimecode(sec.sectionStartSec)}–{formatTimecode(sec.sectionEndSec)}
                       </span>
                       <span className="text-[var(--st-sky-ink)] font-semibold">

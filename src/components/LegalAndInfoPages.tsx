@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { CONTACT_EMAIL, CREATOR_PORTFOLIO_URL, GUIDE_PAGES, GuideMeta } from '../data/pagesMeta';
 import { GUIDE_ARTICLES } from '../data/guidesContent';
+import { StudioOverviewAndCapabilities } from './HomeLandingSections';
 
 interface NavProps {
   onNavigate: (path: string) => void;
@@ -33,13 +34,19 @@ const PageShell: React.FC<{
   eyebrow: string;
   title: string;
   subtitle?: React.ReactNode;
+  wide?: boolean;
   children: React.ReactNode;
   onNavigate: (path: string) => void;
-}> = ({ eyebrow, title, subtitle, children, onNavigate }) => (
-  <article className="w-full max-w-4xl mx-auto pt-6 sm:pt-10 pb-28 md:pb-16 space-y-8">
-    <header className="space-y-4 border-b border-[var(--st-border)] pb-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="font-mono text-xs uppercase tracking-wider text-[var(--st-green-ink)]">
+}> = ({ eyebrow, title, subtitle, wide = false, children, onNavigate }) => (
+  <article
+    className={`w-full ${wide ? 'max-w-6xl' : 'max-w-4xl'} mx-auto pt-4 sm:pt-10 pb-24 md:pb-16 space-y-5 sm:space-y-7`}
+  >
+    <header
+      data-glass-pane
+      className="studio-glass-pane rounded-2xl sm:rounded-3xl p-4 sm:p-8 space-y-3.5 sm:space-y-4"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+        <span className="font-mono text-xs uppercase tracking-wider font-semibold text-[var(--st-green-ink)]">
           {eyebrow}
         </span>
         <a
@@ -48,7 +55,7 @@ const PageShell: React.FC<{
             e.preventDefault();
             onNavigate('/');
           }}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--st-ink-muted)] hover:text-[var(--st-green-ink)] transition-colors"
+          className="studio-btn-secondary min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold hover:text-[var(--st-accent-ink)] active:scale-[0.98]"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Ringtone Studio</span>
@@ -63,7 +70,7 @@ const PageShell: React.FC<{
         </p>
       )}
     </header>
-    <div className="space-y-7 text-sm sm:text-[15px] leading-7 text-[var(--st-ink-muted)]">
+    <div className="space-y-5 sm:space-y-6 text-sm sm:text-[15px] leading-7 text-[var(--st-ink-muted)]">
       {children}
     </div>
   </article>
@@ -76,7 +83,7 @@ export const AboutPage: React.FC<NavProps> = ({ onNavigate }) => (
     subtitle="Precision mood analysis and browser-based audio mastering built for musicians, creators, and everyday listeners who customize audio they own."
     onNavigate={onNavigate}
   >
-    <section className="rounded-2xl border border-[var(--st-border)] bg-[var(--st-card)] p-5 sm:p-7 space-y-4">
+    <section data-glass-pane className="rounded-2xl sm:rounded-3xl studio-glass-pane p-4 sm:p-7 space-y-3.5 sm:space-y-4">
       <h2 className="text-lg sm:text-xl font-bold text-[var(--st-ink)]">What Ringtone Studio Does</h2>
       <p>
         Ringtone Studio helps you transform your own songs, instrumental stems, voice notes, and
@@ -94,13 +101,13 @@ export const AboutPage: React.FC<NavProps> = ({ onNavigate }) => (
       </p>
     </section>
 
-    <section className="rounded-2xl border border-[var(--st-border)] bg-[var(--st-card)] p-5 sm:p-7 space-y-4">
+    <section data-glass-pane className="rounded-2xl sm:rounded-3xl studio-glass-pane p-4 sm:p-7 space-y-3.5 sm:space-y-4">
       <h2 className="text-lg sm:text-xl font-bold text-[var(--st-ink)]">
         Created by <CreatorLink />
       </h2>
       <p>
         Ringtone Studio was designed and engineered by <CreatorLink /> as an independent,
-        privacy-respecting audio utility. The goal was straightforward: give people a dark, crisp,
+        privacy-respecting audio utility. The goal was straightforward: give people a crisp,
         distraction-free studio workspace in their browser—with no account registration walls, no
         bundled adware installers, and transparent respect for audio creators’ rights.
       </p>
@@ -111,7 +118,7 @@ export const AboutPage: React.FC<NavProps> = ({ onNavigate }) => (
       </p>
     </section>
 
-    <section className="rounded-2xl border border-[var(--st-border)] bg-[var(--st-card)] p-5 sm:p-7 space-y-4">
+    <section data-glass-pane className="rounded-2xl sm:rounded-3xl studio-glass-pane p-4 sm:p-7 space-y-3.5 sm:space-y-4">
       <h2 className="text-lg sm:text-xl font-bold text-[var(--st-ink)]">
         Copyright-First Design &amp; Contact
       </h2>
@@ -200,7 +207,7 @@ export const ContactPage: React.FC<NavProps> = ({ onNavigate }) => {
       }
       onNavigate={onNavigate}
     >
-      <section className="rounded-2xl border border-[var(--st-border)] bg-[var(--st-card)] p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <section data-glass-pane className="rounded-2xl sm:rounded-3xl studio-glass-pane p-4 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1.5">
           <h2 className="text-base sm:text-lg font-bold text-[var(--st-ink)]">Direct Email</h2>
           <p className="text-sm text-[var(--st-ink-muted)]">
@@ -208,7 +215,7 @@ export const ContactPage: React.FC<NavProps> = ({ onNavigate }) => {
           </p>
           <a
             href={`mailto:${CONTACT_EMAIL}`}
-            className="inline-flex items-center gap-2 text-base font-mono font-semibold text-[var(--st-green-ink)] hover:underline break-all"
+            className="inline-flex items-center gap-2 text-sm sm:text-base font-mono font-semibold text-[var(--st-green-ink)] hover:underline break-all"
           >
             <Mail className="w-4 h-4 shrink-0" />
             <span>{CONTACT_EMAIL}</span>
@@ -217,7 +224,7 @@ export const ContactPage: React.FC<NavProps> = ({ onNavigate }) => {
         <button
           type="button"
           onClick={() => void handleCopyEmail()}
-          className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full border border-[var(--st-border-strong)] bg-[var(--st-well)] text-xs font-semibold text-[var(--st-ink)] hover:border-[#08CB00] transition-colors shrink-0 cursor-pointer"
+          className="studio-btn-secondary min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full text-xs font-semibold shrink-0 cursor-pointer active:scale-[0.98]"
         >
           {copied ? (
             <>
@@ -233,7 +240,7 @@ export const ContactPage: React.FC<NavProps> = ({ onNavigate }) => {
         </button>
       </section>
 
-      <section className="rounded-2xl border border-[var(--st-border)] bg-[var(--st-card)] p-5 sm:p-7 space-y-5">
+      <section data-glass-pane className="rounded-2xl sm:rounded-3xl studio-glass-pane p-4 sm:p-7 space-y-5">
         <div className="space-y-1">
           <h2 className="text-lg sm:text-xl font-bold text-[var(--st-ink)]">Compose a Message</h2>
           <p className="text-xs sm:text-sm text-[var(--st-ink-muted)]">
@@ -254,7 +261,7 @@ export const ContactPage: React.FC<NavProps> = ({ onNavigate }) => {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Alex Rivera"
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--st-border-strong)] bg-[var(--st-well)] text-sm text-[var(--st-ink)] placeholder:text-[var(--st-ink-faint)] focus:outline-none focus:border-[#08CB00]"
+                className="w-full min-h-[48px] sm:min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--st-border-strong)] bg-[var(--st-well)] text-base sm:text-sm text-[var(--st-ink)] placeholder:text-[var(--st-ink-faint)] focus:outline-none focus:border-[var(--st-accent)]"
               />
             </div>
 
@@ -268,7 +275,7 @@ export const ContactPage: React.FC<NavProps> = ({ onNavigate }) => {
                 value={senderEmail}
                 onChange={(e) => setSenderEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--st-border-strong)] bg-[var(--st-well)] text-sm text-[var(--st-ink)] placeholder:text-[var(--st-ink-faint)] focus:outline-none focus:border-[#08CB00]"
+                className="w-full min-h-[48px] sm:min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--st-border-strong)] bg-[var(--st-well)] text-base sm:text-sm text-[var(--st-ink)] placeholder:text-[var(--st-ink-faint)] focus:outline-none focus:border-[var(--st-accent)]"
               />
             </div>
           </div>
@@ -282,7 +289,7 @@ export const ContactPage: React.FC<NavProps> = ({ onNavigate }) => {
               type="text"
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
-              className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--st-border-strong)] bg-[var(--st-well)] text-sm text-[var(--st-ink)] focus:outline-none focus:border-[#08CB00]"
+              className="w-full min-h-[48px] sm:min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--st-border-strong)] bg-[var(--st-well)] text-base sm:text-sm text-[var(--st-ink)] focus:outline-none focus:border-[var(--st-accent)]"
             />
           </div>
 
@@ -297,19 +304,19 @@ export const ContactPage: React.FC<NavProps> = ({ onNavigate }) => {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="How can we help?"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--st-border-strong)] bg-[var(--st-well)] text-sm text-[var(--st-ink)] placeholder:text-[var(--st-ink-faint)] focus:outline-none focus:border-[#08CB00]"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--st-border-strong)] bg-[var(--st-well)] text-base sm:text-sm text-[var(--st-ink)] placeholder:text-[var(--st-ink-faint)] focus:outline-none focus:border-[var(--st-accent)]"
             />
           </div>
 
           {formNotice && (
-            <p className="rounded-xl border border-[#08CB00]/40 bg-[#08CB00]/10 px-4 py-3 text-xs sm:text-sm text-[var(--st-ink)]">
+            <p className="rounded-xl border border-[var(--st-accent-border)] bg-[var(--st-accent-soft)] px-4 py-3 text-xs sm:text-sm text-[var(--st-ink)]">
               {formNotice}
             </p>
           )}
 
           <button
             type="submit"
-            className="min-h-[46px] inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-[#08CB00] text-black text-xs sm:text-sm font-bold hover:brightness-110 transition-all cursor-pointer active:scale-[0.98]"
+            className="studio-btn-primary min-h-[48px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full text-sm font-semibold cursor-pointer active:scale-[0.98]"
           >
             <Send className="w-4 h-4" />
             <span>Open Email Draft</span>
@@ -327,7 +334,7 @@ export const PrivacyPage: React.FC<NavProps> = ({ onNavigate }) => (
     subtitle={`Effective Date: June 15, 2026 · Privacy Contact: ${CONTACT_EMAIL}`}
     onNavigate={onNavigate}
   >
-    <section className="space-y-3">
+    <section data-glass-pane className="rounded-2xl sm:rounded-3xl studio-glass-pane p-4 sm:p-7 space-y-3">
       <h2 className="text-lg sm:text-xl font-bold text-[var(--st-ink)]">
         1. Ephemeral Audio Processing (Not Stored or Shared)
       </h2>
@@ -346,7 +353,7 @@ export const PrivacyPage: React.FC<NavProps> = ({ onNavigate }) => (
       </p>
     </section>
 
-    <section className="space-y-3">
+    <section data-glass-pane className="rounded-2xl sm:rounded-3xl studio-glass-pane p-4 sm:p-7 space-y-3">
       <h2 className="text-lg sm:text-xl font-bold text-[var(--st-ink)]">
         2. What Information We Collect
       </h2>
@@ -371,7 +378,7 @@ export const PrivacyPage: React.FC<NavProps> = ({ onNavigate }) => (
       </ul>
     </section>
 
-    <section className="space-y-3">
+    <section data-glass-pane className="rounded-2xl sm:rounded-3xl studio-glass-pane p-4 sm:p-7 space-y-3">
       <h2 className="text-lg sm:text-xl font-bold text-[var(--st-ink)]">
         3. Cookies, Google AdSense &amp; Personalized Advertising Disclosure
       </h2>
@@ -415,7 +422,7 @@ export const PrivacyPage: React.FC<NavProps> = ({ onNavigate }) => (
       </ul>
     </section>
 
-    <section className="space-y-3">
+    <section data-glass-pane className="rounded-2xl sm:rounded-3xl studio-glass-pane p-4 sm:p-7 space-y-3">
       <h2 className="text-lg sm:text-xl font-bold text-[var(--st-ink)]">
         4. Managing Cookies &amp; Privacy Questions
       </h2>
@@ -445,7 +452,7 @@ export const TermsPage: React.FC<NavProps> = ({ onNavigate }) => (
     subtitle={`Last Updated: June 15, 2026 · Inquiries: ${CONTACT_EMAIL}`}
     onNavigate={onNavigate}
   >
-    <section className="space-y-3">
+    <section data-glass-pane className="rounded-2xl sm:rounded-3xl studio-glass-pane p-4 sm:p-7 space-y-3">
       <h2 className="text-lg sm:text-xl font-bold text-[var(--st-ink)]">
         1. Audio Ownership &amp; Rights Confirmation
       </h2>
@@ -463,7 +470,7 @@ export const TermsPage: React.FC<NavProps> = ({ onNavigate }) => (
       </p>
     </section>
 
-    <section className="space-y-3">
+    <section data-glass-pane className="rounded-2xl sm:rounded-3xl studio-glass-pane p-4 sm:p-7 space-y-3">
       <h2 className="text-lg sm:text-xl font-bold text-[var(--st-ink)]">2. Acceptable Use</h2>
       <ul className="list-disc pl-5 space-y-2">
         <li>Do not attempt to bypass security checks, rate limits, or API protections.</li>
@@ -478,7 +485,7 @@ export const TermsPage: React.FC<NavProps> = ({ onNavigate }) => (
       </ul>
     </section>
 
-    <section className="space-y-3">
+    <section data-glass-pane className="rounded-2xl sm:rounded-3xl studio-glass-pane p-4 sm:p-7 space-y-3">
       <h2 className="text-lg sm:text-xl font-bold text-[var(--st-ink)]">
         3. Intellectual Property of the Service
       </h2>
@@ -489,7 +496,7 @@ export const TermsPage: React.FC<NavProps> = ({ onNavigate }) => (
       </p>
     </section>
 
-    <section className="space-y-3">
+    <section data-glass-pane className="rounded-2xl sm:rounded-3xl studio-glass-pane p-4 sm:p-7 space-y-3">
       <h2 className="text-lg sm:text-xl font-bold text-[var(--st-ink)]">
         4. Disclaimer of Warranties &amp; Limitation of Liability
       </h2>
@@ -503,7 +510,7 @@ export const TermsPage: React.FC<NavProps> = ({ onNavigate }) => (
       </p>
     </section>
 
-    <section className="space-y-3">
+    <section data-glass-pane className="rounded-2xl sm:rounded-3xl studio-glass-pane p-4 sm:p-7 space-y-3">
       <h2 className="text-lg sm:text-xl font-bold text-[var(--st-ink)]">5. Contact</h2>
       <p>
         Questions about these Terms of Service may be sent to{' '}
@@ -526,7 +533,7 @@ export const DmcaPage: React.FC<NavProps> = ({ onNavigate }) => (
     subtitle={`Designated Agent Contact: ${CONTACT_EMAIL}`}
     onNavigate={onNavigate}
   >
-    <section className="rounded-2xl border border-[var(--st-border)] bg-[var(--st-card)] p-5 sm:p-6 flex items-start gap-3.5">
+    <section data-glass-pane className="rounded-2xl sm:rounded-3xl studio-glass-pane p-4 sm:p-6 flex items-start gap-3.5">
       <ShieldCheck className="w-5 h-5 text-[var(--st-green-ink)] shrink-0 mt-0.5" />
       <p className="text-sm text-[var(--st-ink-muted)] leading-relaxed">
         Ringtone Studio respects intellectual property rights. We require all users to confirm audio
@@ -535,7 +542,7 @@ export const DmcaPage: React.FC<NavProps> = ({ onNavigate }) => (
       </p>
     </section>
 
-    <section className="space-y-3">
+    <section data-glass-pane className="rounded-2xl sm:rounded-3xl studio-glass-pane p-4 sm:p-7 space-y-3">
       <h2 className="text-lg sm:text-xl font-bold text-[var(--st-ink)]">
         Submitting a Copyright Removal or Takedown Request
       </h2>
@@ -573,7 +580,7 @@ export const DmcaPage: React.FC<NavProps> = ({ onNavigate }) => (
       </ul>
     </section>
 
-    <section className="space-y-3">
+    <section data-glass-pane className="rounded-2xl sm:rounded-3xl studio-glass-pane p-4 sm:p-7 space-y-3">
       <h2 className="text-lg sm:text-xl font-bold text-[var(--st-ink)]">Response &amp; Resolution</h2>
       <p>
         Complete notices sent to{' '}
@@ -592,41 +599,58 @@ export const DmcaPage: React.FC<NavProps> = ({ onNavigate }) => (
 
 export const GuidesIndexPage: React.FC<NavProps> = ({ onNavigate }) => (
   <PageShell
-    eyebrow="Guides & Tutorials"
-    title="Ringtone Creation & Device Setup Guides"
-    subtitle="Practical, original tutorials covering custom Android and iPhone ringtones, audio format trade-offs, hook selection, and copyright-safe editing."
+    wide
+    eyebrow="Guides & Studio Overview"
+    title="Ringtone Creation Guides, Workflow & Capabilities"
+    subtitle="Step-by-step Android and iPhone tutorials, how Ringtone Studio works under the hood, and every mastering tool included in your browser."
     onNavigate={onNavigate}
   >
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-      {GUIDE_PAGES.map((guide, index) => (
-        <a
-          key={guide.slug}
-          href={guide.path}
-          onClick={(e) => {
-            e.preventDefault();
-            onNavigate(guide.path);
-          }}
-          className="group rounded-2xl border border-[var(--st-border)] bg-[var(--st-card)] hover:border-[#08CB00]/70 p-5 sm:p-6 flex flex-col justify-between gap-4 transition-colors"
-        >
-          <div className="space-y-2.5">
-            <div className="flex items-center justify-between gap-2 text-xs font-mono text-[var(--st-ink-faint)]">
-              <span>0{index + 1}. {guide.category}</span>
-              <span>{guide.readingTime}</span>
-            </div>
-            <h2 className="text-base sm:text-lg font-bold text-[var(--st-ink)] group-hover:text-[var(--st-green-ink)] transition-colors [text-wrap:balance]">
-              {guide.headline}
-            </h2>
-            <p className="text-xs sm:text-sm leading-relaxed text-[var(--st-ink-muted)]">
-              {guide.description}
-            </p>
-          </div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--st-green-ink)]">
-            <span>Read full guide</span>
-            <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+    <section className="space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-[var(--st-border)] pb-3">
+        <div className="space-y-1">
+          <span className="font-mono text-xs uppercase tracking-wider font-semibold text-[var(--st-accent-ink)]">
+            6 Tutorials
           </span>
-        </a>
-      ))}
-    </div>
+          <h2 className="text-xl sm:text-2xl font-bold text-[var(--st-ink)]">
+            Learn how to install &amp; master better ringtones
+          </h2>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
+        {GUIDE_PAGES.map((guide, index) => (
+          <a
+            key={guide.slug}
+            href={guide.path}
+            data-glass-pane
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate(guide.path);
+            }}
+            className="group rounded-2xl sm:rounded-3xl studio-glass-pane hover:border-[var(--st-accent-border)] p-4 sm:p-6 flex flex-col justify-between gap-3.5 sm:gap-4 transition-all hover:-translate-y-0.5 active:scale-[0.99]"
+          >
+            <div className="space-y-2 sm:space-y-2.5">
+              <div className="flex items-center justify-between gap-2 text-xs font-mono text-[var(--st-ink-faint)]">
+                <span>0{index + 1}. {guide.category}</span>
+                <span>{guide.readingTime}</span>
+              </div>
+              <h3 className="text-base sm:text-lg font-bold text-[var(--st-ink)] group-hover:text-[var(--st-accent-ink)] transition-colors [text-wrap:balance]">
+                {guide.headline}
+              </h3>
+              <p className="text-xs sm:text-sm leading-relaxed text-[var(--st-ink-muted)]">
+                {guide.description}
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--st-accent-ink)] min-h-[28px]">
+              <span>Read full guide</span>
+              <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+            </span>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <StudioOverviewAndCapabilities onOpenStudio={() => onNavigate('/')} />
   </PageShell>
 );
 
@@ -654,7 +678,7 @@ export const GuideArticlePage: React.FC<NavProps & { guide: GuideMeta }> = ({
             e.preventDefault();
             onNavigate('/guides');
           }}
-          className="inline-flex items-center gap-1 text-[var(--st-sky-ink)] hover:underline"
+          className="min-h-[44px] sm:min-h-[32px] inline-flex items-center gap-1.5 px-2.5 sm:px-0 text-[var(--st-sky-ink)] hover:underline"
         >
           <BookOpen className="w-3.5 h-3.5" />
           <span>All Guides</span>
@@ -663,17 +687,17 @@ export const GuideArticlePage: React.FC<NavProps & { guide: GuideMeta }> = ({
 
       {article && (
         <>
-          <div className="rounded-2xl border border-[#08CB00]/35 bg-[#08CB00]/8 p-5 space-y-2">
-            <p className="text-xs font-mono uppercase tracking-wider text-[var(--st-green-ink)]">
+          <div className="rounded-2xl border border-[var(--st-accent-border)] bg-[var(--st-accent-soft)] p-4 sm:p-5 space-y-2">
+            <p className="text-xs font-mono uppercase tracking-wider text-[var(--st-accent-ink)] font-semibold">
               Key Takeaway
             </p>
             <p className="text-sm text-[var(--st-ink)] leading-relaxed">{article.keyTakeaway}</p>
           </div>
 
-          <p className="text-base leading-relaxed text-[var(--st-ink)]">{article.intro}</p>
+          <p className="text-sm sm:text-base leading-relaxed text-[var(--st-ink)]">{article.intro}</p>
 
           {article.sections.map((section) => (
-            <section key={section.heading} className="space-y-3 pt-2">
+            <section key={section.heading} className="space-y-3 pt-1.5 sm:pt-2">
               <h2 className="text-lg sm:text-xl font-bold text-[var(--st-ink)] [text-wrap:balance]">
                 {section.heading}
               </h2>
@@ -692,9 +716,9 @@ export const GuideArticlePage: React.FC<NavProps & { guide: GuideMeta }> = ({
         </>
       )}
 
-      <section className="rounded-2xl border border-[var(--st-border)] bg-[var(--st-card)] p-5 sm:p-6 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
+      <section data-glass-pane className="rounded-2xl sm:rounded-3xl studio-glass-pane p-4 sm:p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+          <div className="space-y-1">
             <h2 className="text-base font-bold text-[var(--st-ink)]">Ready to create yours?</h2>
             <p className="text-xs sm:text-sm text-[var(--st-ink-muted)]">
               Open Ringtone Studio with an audio file you own to test mood highlighting and 320 kbps
@@ -707,7 +731,7 @@ export const GuideArticlePage: React.FC<NavProps & { guide: GuideMeta }> = ({
               e.preventDefault();
               onNavigate('/');
             }}
-            className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full bg-[#08CB00] text-black text-xs font-bold hover:brightness-110 transition-all whitespace-nowrap shrink-0"
+            className="studio-btn-primary min-h-[48px] sm:min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 active:scale-[0.98]"
           >
             <span>Open Studio Tool</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -722,11 +746,12 @@ export const GuideArticlePage: React.FC<NavProps & { guide: GuideMeta }> = ({
             <a
               key={other.slug}
               href={other.path}
+              data-glass-pane
               onClick={(e) => {
                 e.preventDefault();
                 onNavigate(other.path);
               }}
-              className="rounded-xl border border-[var(--st-border)] bg-[var(--st-card)] hover:border-[#08CB00]/60 p-3.5 text-xs sm:text-sm font-semibold text-[var(--st-ink)] hover:text-[var(--st-green-ink)] transition-colors"
+              className="min-h-[56px] flex items-center rounded-2xl studio-glass-pane hover:border-[var(--st-accent-border)] p-4 text-xs sm:text-sm font-semibold text-[var(--st-ink)] hover:text-[var(--st-accent-ink)] transition-colors"
             >
               {other.headline}
             </a>
@@ -741,50 +766,52 @@ export const NotFoundPage: React.FC<NavProps & { attemptedPath: string }> = ({
   attemptedPath,
   onNavigate,
 }) => (
-  <section className="w-full max-w-2xl mx-auto pt-12 sm:pt-20 pb-28 md:pb-20 text-center space-y-6">
-    <p className="font-mono text-sm font-semibold text-[var(--st-amber-ink)]">404 · Not Found</p>
-    <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-[var(--st-ink)]">
-      This page could not be found
-    </h1>
-    <p className="text-sm sm:text-base text-[var(--st-ink-muted)] leading-relaxed">
-      No page exists at{' '}
-      <code className="px-2 py-0.5 rounded bg-[var(--st-well)] border border-[var(--st-border)] text-xs font-mono text-[var(--st-ink)]">
-        {attemptedPath}
-      </code>
-      . Check the web address or jump back to one of the main Ringtone Studio pages below.
-    </p>
+  <section className="w-full max-w-2xl mx-auto pt-8 sm:pt-16 pb-24 md:pb-20">
+    <div data-glass-pane className="studio-glass-pane rounded-2xl sm:rounded-3xl p-5 sm:p-10 text-center space-y-5 sm:space-y-6">
+      <p className="font-mono text-sm font-semibold text-[var(--st-amber-ink)]">404 · Not Found</p>
+      <h1 className="text-2xl sm:text-5xl font-bold tracking-tight text-[var(--st-ink)] [text-wrap:balance]">
+        This page could not be found
+      </h1>
+      <p className="text-sm sm:text-base text-[var(--st-ink-muted)] leading-relaxed">
+        No page exists at{' '}
+        <code className="px-2 py-0.5 rounded bg-[var(--st-well)] border border-[var(--st-border)] text-xs font-mono text-[var(--st-ink)] break-all">
+          {attemptedPath}
+        </code>
+        . Check the web address or jump back to one of the main Ringtone Studio pages below.
+      </p>
 
-    <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-      <a
-        href="/"
-        onClick={(e) => {
-          e.preventDefault();
-          onNavigate('/');
-        }}
-        className="min-h-[44px] inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#08CB00] text-black text-xs sm:text-sm font-bold hover:brightness-110 transition-all"
-      >
-        <span>Go to Homepage</span>
-      </a>
-      <a
-        href="/guides"
-        onClick={(e) => {
-          e.preventDefault();
-          onNavigate('/guides');
-        }}
-        className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[var(--st-border-strong)] bg-[var(--st-card)] text-xs sm:text-sm font-semibold text-[var(--st-ink)] hover:border-[#08CB00]/60 transition-colors"
-      >
-        <span>Browse Guides</span>
-      </a>
-      <a
-        href="/contact"
-        onClick={(e) => {
-          e.preventDefault();
-          onNavigate('/contact');
-        }}
-        className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[var(--st-border-strong)] bg-[var(--st-card)] text-xs sm:text-sm font-semibold text-[var(--st-ink)] hover:border-[#08CB00]/60 transition-colors"
-      >
-        <span>Contact Support</span>
-      </a>
+      <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-center gap-2.5 sm:gap-3 pt-2">
+        <a
+          href="/"
+          onClick={(e) => {
+            e.preventDefault();
+            onNavigate('/');
+          }}
+          className="studio-btn-primary min-h-[48px] sm:min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full text-sm font-semibold active:scale-[0.98]"
+        >
+          <span>Go to Homepage</span>
+        </a>
+        <a
+          href="/guides"
+          onClick={(e) => {
+            e.preventDefault();
+            onNavigate('/guides');
+          }}
+          className="studio-btn-secondary min-h-[48px] sm:min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold active:scale-[0.98]"
+        >
+          <span>Browse Guides</span>
+        </a>
+        <a
+          href="/contact"
+          onClick={(e) => {
+            e.preventDefault();
+            onNavigate('/contact');
+          }}
+          className="studio-btn-secondary min-h-[48px] sm:min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold active:scale-[0.98]"
+        >
+          <span>Contact Support</span>
+        </a>
+      </div>
     </div>
   </section>
 );

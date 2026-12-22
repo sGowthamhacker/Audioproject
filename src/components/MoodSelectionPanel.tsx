@@ -236,34 +236,49 @@ export const MoodSelectionPanel: React.FC<MoodSelectionPanelProps> = ({
   );
 
   return (
-    <section className="w-full pt-3 sm:pt-5 pb-28 md:pb-12">
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 lg:gap-6 items-stretch">
-        {/* Loaded Track Visual Banner, Original Artwork & Song Data */}
-        <div className="xl:col-span-4 relative overflow-hidden rounded-2xl border border-[#FFFDF6]/15 bg-[#08080A] shadow-xl shadow-black/60 flex flex-col justify-between">
-          <img
-            src={bannerBackdropSrc}
-            alt={`${track.title} banner backdrop`}
-            referrerPolicy="no-referrer"
-            className={`absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none ${
-              hasOriginalArt ? 'scale-110 blur-xl opacity-55 saturate-125' : 'opacity-75'
-            }`}
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/72 to-black/35 sm:bg-gradient-to-r xl:bg-gradient-to-t sm:from-black/92 sm:via-black/70 sm:to-black/40 xl:from-black/95 xl:via-black/78 xl:to-black/40 pointer-events-none"
-          />
+    <section className="w-full pt-3 sm:pt-5 pb-24 md:pb-12">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 lg:gap-6 items-stretch">
+        {/* Loaded Track Frosted Glass Card, Original Artwork & Song Data */}
+        <div
+          data-glass-pane
+          className="xl:col-span-4 relative overflow-hidden rounded-2xl sm:rounded-3xl studio-glass-pane flex flex-col justify-between"
+        >
+          {isLight ? (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-20 -right-16 w-60 h-60 rounded-full opacity-25 blur-3xl"
+              style={{
+                background: 'radial-gradient(circle, var(--st-orb-a), var(--st-orb-b), transparent 70%)',
+              }}
+            />
+          ) : (
+            <>
+              <img
+                src={bannerBackdropSrc}
+                alt={`${track.title} banner backdrop`}
+                referrerPolicy="no-referrer"
+                className={`absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none ${
+                  hasOriginalArt ? 'scale-110 blur-2xl opacity-35 saturate-125' : 'opacity-30 blur-lg'
+                }`}
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-black/88 via-black/70 to-black/50 pointer-events-none"
+              />
+            </>
+          )}
 
-          <div className="relative z-10 p-4 sm:p-6 flex-1 flex flex-col justify-between gap-5">
-            <div className="flex flex-col sm:flex-row xl:flex-col sm:items-center xl:items-stretch justify-between gap-4">
-              <div className="flex items-center xl:flex-col xl:items-start gap-3.5 sm:gap-5 min-w-0 flex-1">
+          <div className="relative z-10 p-3.5 sm:p-6 flex-1 flex flex-col justify-between gap-3.5 sm:gap-5">
+            <div className="flex flex-col sm:flex-row xl:flex-col sm:items-center xl:items-stretch justify-between gap-3 sm:gap-4">
+              <div className="flex items-center xl:flex-col xl:items-start gap-3 sm:gap-5 min-w-0 flex-1">
                 <button
                   type="button"
                   onClick={toggleTrackPreview}
                   aria-label={isPreviewingTrack ? 'Pause song preview' : 'Play loaded song'}
-                  className={`relative w-22 h-22 sm:w-28 sm:h-28 xl:w-36 xl:h-36 rounded-2xl overflow-hidden shrink-0 cursor-pointer group bg-gradient-to-br from-[#08CB00]/20 via-black to-[#97D7FF]/20 shadow-xl shadow-black/80 active:scale-95 transition-all border ${
+                  className={`relative w-16 h-16 sm:w-28 sm:h-28 xl:w-36 xl:h-36 rounded-2xl overflow-hidden shrink-0 cursor-pointer group bg-[var(--st-well)] shadow-lg active:scale-95 transition-all border ${
                     isPreviewingTrack
-                      ? 'border-[#08CB00] shadow-[#08CB00]/20'
-                      : 'border-[#FFFDF6]/20 hover:border-[#08CB00]/70'
+                      ? 'border-[var(--st-accent)] ring-2 ring-[var(--st-accent-soft)]'
+                      : 'border-[var(--st-border-strong)] hover:border-[var(--st-accent-border)]'
                   }`}
                 >
                   <img
@@ -293,15 +308,15 @@ export const MoodSelectionPanel: React.FC<MoodSelectionPanelProps> = ({
                 </button>
 
                 <div className="min-w-0 flex-1 w-full space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-[#97D7FF]">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-[var(--st-sky-ink)]">
                     <span className="inline-flex items-center gap-1.5">
-                      <Music2 className="w-3.5 h-3.5 text-[#08CB00] shrink-0" />
+                      <Music2 className="w-3.5 h-3.5 text-[var(--st-green-ink)] shrink-0" />
                       <span>{sourceLabel}</span>
                     </span>
                     {meta?.genre && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span className="text-[#9ED3DC] truncate">{meta.genre}</span>
+                        <span className="text-[var(--st-aqua-ink)] truncate">{meta.genre}</span>
                       </>
                     )}
                   </div>
@@ -309,29 +324,29 @@ export const MoodSelectionPanel: React.FC<MoodSelectionPanelProps> = ({
                   <MarqueeText
                     text={track.title}
                     speedSec={14}
-                    className="text-base sm:text-xl xl:text-2xl font-bold tracking-tight text-[#FFFDF6]"
+                    className="text-base sm:text-xl xl:text-2xl font-bold tracking-tight text-[var(--st-ink)]"
                   />
 
                   {creditParts.length > 0 && (
-                    <p className="text-xs sm:text-sm font-medium text-[#FFB996] truncate">
+                    <p className="text-xs sm:text-sm font-medium text-[var(--st-amber-ink)] truncate">
                       {creditParts.join(' · ')}
                     </p>
                   )}
 
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#9ED3DC] pt-0.5">
-                    <span className="font-mono tabular-nums font-semibold text-[#08CB00]">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--st-aqua-ink)] pt-0.5">
+                    <span className="font-mono tabular-nums font-semibold text-[var(--st-green-ink)]">
                       {formatClock(track.durationSec)}
                     </span>
                     <span aria-hidden="true">·</span>
                     <span>{channelLabel}</span>
                     <span aria-hidden="true">·</span>
-                    <span className="font-mono tabular-nums text-[#97D7FF]">
+                    <span className="font-mono tabular-nums text-[var(--st-sky-ink)]">
                       {sampleRateKHz} kHz
                     </span>
                     {meta?.codec && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span className="font-mono tabular-nums text-[#FFFDF6]/80">
+                        <span className="font-mono tabular-nums text-[var(--st-ink-muted)]">
                           {meta.codec}
                           {meta.bitrateKbps ? ` ${meta.bitrateKbps} kbps` : ''}
                         </span>
@@ -340,7 +355,7 @@ export const MoodSelectionPanel: React.FC<MoodSelectionPanelProps> = ({
                     {fileSizeMb && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span className="font-mono tabular-nums text-[#FFFDF6]/65">
+                        <span className="font-mono tabular-nums text-[var(--st-ink-faint)]">
                           {fileSizeMb}
                         </span>
                       </>
@@ -353,15 +368,17 @@ export const MoodSelectionPanel: React.FC<MoodSelectionPanelProps> = ({
                 <button
                   type="button"
                   onClick={toggleTrackPreview}
-                  className={`relative overflow-hidden min-h-[44px] flex-1 sm:flex-none xl:flex-1 inline-flex items-center justify-center gap-2 pl-2.5 pr-5 py-2 rounded-full text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98] ${
+                  className={`relative overflow-hidden min-h-[44px] flex-1 sm:flex-none xl:flex-1 inline-flex items-center justify-center gap-2 pl-2.5 pr-5 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98] ${
                     isPreviewingTrack
-                      ? 'bg-[#0B120B] text-[#08CB00] border border-[#08CB00] shadow-md shadow-[#08CB00]/20'
-                      : 'bg-[#08CB00] text-black hover:brightness-110 shadow-md shadow-[#08CB00]/20'
+                      ? 'studio-btn-active'
+                      : 'studio-btn-primary'
                   }`}
                 >
                   <span
                     className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${
-                      isPreviewingTrack ? 'bg-[#08CB00] text-black' : 'bg-black/15 text-black'
+                      isPreviewingTrack
+                        ? 'bg-[var(--st-accent)] text-white'
+                        : 'bg-white/20 text-white'
                     }`}
                   >
                     {isPreviewingTrack ? (
@@ -374,7 +391,7 @@ export const MoodSelectionPanel: React.FC<MoodSelectionPanelProps> = ({
                   {isPreviewingTrack && (
                     <span
                       aria-hidden="true"
-                      className="absolute bottom-0 left-0 h-[2.5px] bg-[#08CB00]"
+                      className="absolute bottom-0 left-0 h-[2.5px] bg-[var(--st-accent)]"
                       style={{ width: `${Math.round(previewProgress * 100)}%` }}
                     />
                   )}
@@ -387,9 +404,9 @@ export const MoodSelectionPanel: React.FC<MoodSelectionPanelProps> = ({
                     onChangeSong();
                   }}
                   disabled={isAnalyzing}
-                  className="min-h-[44px] flex-1 sm:flex-none xl:flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full border border-[#FFFDF6]/20 bg-black/75 text-xs font-semibold text-[#FFFDF6] hover:border-[#97D7FF] transition-colors whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98]"
+                  className="studio-btn-secondary min-h-[44px] flex-1 sm:flex-none xl:flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98]"
                 >
-                  <RotateCcw className="w-3.5 h-3.5 shrink-0 text-[#9ED3DC]" />
+                  <RotateCcw className="w-3.5 h-3.5 shrink-0 text-[var(--st-accent-ink)]" />
                   <span>Change Song</span>
                 </button>
               </div>
@@ -398,17 +415,21 @@ export const MoodSelectionPanel: React.FC<MoodSelectionPanelProps> = ({
             {/* Acoustic Waveform Data Strip (unboxed over hairline divider) */}
             <div
               aria-hidden="true"
-              className="h-10 pt-3 border-t border-[#FFFDF6]/12 flex items-end gap-[3px]"
+              className="h-8 sm:h-10 pt-2.5 sm:pt-3 border-t border-[var(--st-divider)] flex items-end gap-[3px]"
             >
               {miniBars.map((amp, idx) => {
                 const barPos = (idx + 0.5) / miniBars.length;
                 const isPassed = isPreviewingTrack && barPos <= previewProgress;
                 const isHotPeak = amp > 0.78;
                 const barColor = isPassed
-                  ? 'bg-[#08CB00]'
+                  ? 'bg-[var(--st-accent)]'
                   : isHotPeak
-                    ? 'bg-[#FFA239]/85'
-                    : 'bg-[#97D7FF]/60';
+                    ? isLight
+                      ? 'bg-[#D97706]/65'
+                      : 'bg-[#FFA239]/85'
+                    : isLight
+                      ? 'bg-[#0369A1]/40'
+                      : 'bg-[#97D7FF]/60';
                 return (
                   <span
                     key={idx}
@@ -422,10 +443,13 @@ export const MoodSelectionPanel: React.FC<MoodSelectionPanelProps> = ({
         </div>
 
         {/* Right Workspace: Mood Cards & AI Analysis Trigger */}
-        <div className="xl:col-span-8 flex flex-col justify-between gap-5">
+        <div
+          data-glass-pane
+          className="xl:col-span-8 studio-glass-pane rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 flex flex-col justify-between gap-4 sm:gap-5"
+        >
           {/* Header Row */}
           <div className="flex items-center justify-between gap-3">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--st-ink)]">
+            <h1 className="text-xl sm:text-3xl font-bold tracking-tight text-[var(--st-ink)]">
               Select Mood
             </h1>
 
@@ -433,14 +457,14 @@ export const MoodSelectionPanel: React.FC<MoodSelectionPanelProps> = ({
               type="button"
               onClick={onSelectAllMoods}
               disabled={isAnalyzing}
-              className="min-h-[44px] px-4 py-2 rounded-full border border-[var(--st-border-strong)] bg-[var(--st-card)] text-xs font-semibold text-[var(--st-ink)] hover:border-[#08CB00]/60 transition-colors whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98]"
+              className="studio-btn-secondary min-h-[44px] px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98]"
             >
               {allSelected ? 'All 7 Selected' : 'Select All'}
             </button>
           </div>
 
           {/* Mood Mix Cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5 flex-1">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 flex-1">
             {MOOD_CATEGORIES.map((mood, idx) => {
               const isSelected = selectedMoods.includes(mood.id);
               const surface = isLight
@@ -455,16 +479,16 @@ export const MoodSelectionPanel: React.FC<MoodSelectionPanelProps> = ({
                   disabled={isAnalyzing}
                   onClick={() => onToggleMood(mood.id)}
                   aria-pressed={isSelected}
-                  className={`${spanLastItem} min-h-[108px] text-left rounded-2xl border p-4 transition-all bg-gradient-to-br ${surface.bg} cursor-pointer active:scale-[0.98] flex flex-col justify-between gap-2 ${
+                  className={`${spanLastItem} min-h-[96px] sm:min-h-[108px] text-left rounded-2xl border p-3 sm:p-4 transition-all bg-gradient-to-br backdrop-blur-md ${surface.bg} cursor-pointer active:scale-[0.98] flex flex-col justify-between gap-1.5 sm:gap-2 shadow-xs ${
                     isSelected
-                      ? 'border-[#08CB00] ring-1 ring-[#08CB00]/50'
-                      : 'border-[var(--st-border)] hover:border-[var(--st-border-strong)]'
+                      ? 'border-[var(--st-accent)] ring-2 ring-[var(--st-accent-soft)]'
+                      : 'border-[var(--st-border)] hover:border-[var(--st-border-strong)] hover:-translate-y-0.5'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 w-full">
                     <span
                       className={`text-sm sm:text-base font-bold leading-snug ${
-                        isSelected ? 'text-[var(--st-green-ink)]' : 'text-[var(--st-ink)]'
+                        isSelected ? 'text-[var(--st-accent-ink)]' : 'text-[var(--st-ink)]'
                       }`}
                     >
                       {mood.label}
@@ -472,7 +496,7 @@ export const MoodSelectionPanel: React.FC<MoodSelectionPanelProps> = ({
                     <span
                       className={`w-5 h-5 rounded-full flex items-center justify-center border shrink-0 transition-colors ${
                         isSelected
-                          ? 'border-[#08CB00] bg-[#08CB00] text-black'
+                          ? 'border-[var(--st-accent)] bg-[var(--st-accent)] text-white'
                           : 'border-[var(--st-border-strong)] bg-[var(--st-well)]'
                       }`}
                     >
@@ -498,7 +522,7 @@ export const MoodSelectionPanel: React.FC<MoodSelectionPanelProps> = ({
           )}
 
           {/* Primary Thumb-Zone Action Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 border-t border-[var(--st-border)] pt-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-[var(--st-border)] pt-4 sm:pt-5">
             <div className="text-xs text-[var(--st-aqua-ink)] font-medium">
               {selectedMoods.length === 0 ? (
                 <span>Select at least one mood</span>
@@ -519,7 +543,7 @@ export const MoodSelectionPanel: React.FC<MoodSelectionPanelProps> = ({
                 stopPreview();
                 onAnalyze();
               }}
-              className="min-h-[50px] w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3 rounded-full bg-[#08CB00] text-black text-sm font-bold leading-snug whitespace-nowrap shrink-0 hover:brightness-110 disabled:opacity-50 transition-all cursor-pointer active:scale-[0.98] shadow-lg shadow-[#08CB00]/20"
+              className="studio-btn-primary min-h-[52px] w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3 rounded-full text-sm font-semibold leading-snug whitespace-nowrap shrink-0 disabled:opacity-50 cursor-pointer active:scale-[0.98]"
             >
               {isAnalyzing ? (
                 <>

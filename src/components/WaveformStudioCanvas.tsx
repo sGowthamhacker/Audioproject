@@ -501,9 +501,9 @@ export const WaveformStudioCanvas: React.FC<WaveformStudioCanvasProps> = ({
     }
     ctx.stroke();
 
-    ctx.fillStyle = isLight ? '#EAEAE2' : '#070709';
+    ctx.fillStyle = isLight ? 'rgba(241, 245, 249, 0.90)' : 'rgba(8, 10, 14, 0.90)';
     ctx.fillRect(0, height - rulerH, width, rulerH);
-    ctx.strokeStyle = isLight ? 'rgba(17, 20, 18, 0.12)' : 'rgba(255, 253, 246, 0.08)';
+    ctx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.10)' : 'rgba(255, 253, 246, 0.08)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(0, height - rulerH);
@@ -747,20 +747,20 @@ export const WaveformStudioCanvas: React.FC<WaveformStudioCanvasProps> = ({
     <div className="space-y-3">
       {/* Millisecond Readout & Touch Zoom Toolbar */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 lg:gap-4 text-xs">
-        <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-2 sm:gap-3 font-mono tabular-nums">
-          <div className="min-w-0">
+        <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-3 font-mono tabular-nums">
+          <div className="min-w-0 rounded-xl sm:rounded-none border border-[var(--st-border)] sm:border-0 bg-[var(--st-well)] sm:bg-transparent px-2.5 py-1.5 sm:p-0">
             <span className="text-[10px] text-[var(--st-ink-faint)] block sm:inline sm:mr-1">START</span>
             <strong className="text-[var(--st-green-ink)] truncate block sm:inline">
               {formatTimecodeMs(clipStartSec)}
             </strong>
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 rounded-xl sm:rounded-none border border-[var(--st-border)] sm:border-0 bg-[var(--st-well)] sm:bg-transparent px-2.5 py-1.5 sm:p-0">
             <span className="text-[10px] text-[var(--st-ink-faint)] block sm:inline sm:mr-1">END</span>
             <strong className="text-[var(--st-green-ink)] truncate block sm:inline">
               {formatTimecodeMs(clipEndSec)}
             </strong>
           </div>
-          <div className="min-w-0 text-right sm:text-left">
+          <div className="min-w-0 rounded-xl sm:rounded-none border border-[var(--st-border)] sm:border-0 bg-[var(--st-well)] sm:bg-transparent px-2.5 py-1.5 sm:p-0 text-right sm:text-left">
             <span className="text-[10px] text-[var(--st-ink-faint)] block sm:inline sm:mr-1">CLIP</span>
             <strong className="text-[var(--st-sky-ink)] truncate block sm:inline">
               {clipDuration.toFixed(3)}s
@@ -786,7 +786,7 @@ export const WaveformStudioCanvas: React.FC<WaveformStudioCanvasProps> = ({
                 disabled={zoomLevel <= MIN_ZOOM}
                 aria-label="Zoom out waveform"
                 title="Zoom out"
-                className="min-w-[40px] min-h-[40px] rounded-lg text-[var(--st-ink-muted)] hover:text-[var(--st-ink)] hover:bg-[var(--st-hover-bg)] disabled:opacity-30 disabled:pointer-events-none transition-colors flex items-center justify-center cursor-pointer"
+                className="min-w-[44px] min-h-[44px] sm:min-w-[40px] sm:min-h-[40px] rounded-lg text-[var(--st-ink-muted)] hover:text-[var(--st-ink)] hover:bg-[var(--st-hover-bg)] disabled:opacity-30 disabled:pointer-events-none transition-colors flex items-center justify-center cursor-pointer"
               >
                 <ZoomOut className="w-4 h-4" />
               </button>
@@ -804,7 +804,7 @@ export const WaveformStudioCanvas: React.FC<WaveformStudioCanvasProps> = ({
                 disabled={zoomLevel >= MAX_ZOOM}
                 aria-label="Zoom in waveform"
                 title="Zoom in"
-                className="min-w-[40px] min-h-[40px] rounded-lg text-[var(--st-ink-muted)] hover:text-[var(--st-ink)] hover:bg-[var(--st-hover-bg)] disabled:opacity-30 disabled:pointer-events-none transition-colors flex items-center justify-center cursor-pointer"
+                className="min-w-[44px] min-h-[44px] sm:min-w-[40px] sm:min-h-[40px] rounded-lg text-[var(--st-ink-muted)] hover:text-[var(--st-ink)] hover:bg-[var(--st-hover-bg)] disabled:opacity-30 disabled:pointer-events-none transition-colors flex items-center justify-center cursor-pointer"
               >
                 <ZoomIn className="w-4 h-4" />
               </button>
@@ -814,7 +814,7 @@ export const WaveformStudioCanvas: React.FC<WaveformStudioCanvasProps> = ({
               <button
                 type="button"
                 onClick={handleFitSelection}
-                className="min-h-[40px] px-3 rounded-lg text-xs font-semibold text-[var(--st-ink)] hover:text-[var(--st-green-ink)] hover:bg-[var(--st-hover-bg)] transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[44px] sm:min-h-[40px] px-3 rounded-lg text-xs font-semibold text-[var(--st-ink)] hover:text-[var(--st-accent-ink)] hover:bg-[var(--st-hover-bg)] transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Maximize2 className="w-3.5 h-3.5 shrink-0" />
                 <span>Fit</span>
@@ -824,7 +824,7 @@ export const WaveformStudioCanvas: React.FC<WaveformStudioCanvasProps> = ({
                 <button
                   type="button"
                   onClick={handleResetZoom}
-                  className="min-h-[40px] px-3 rounded-lg text-xs font-semibold text-[var(--st-aqua-ink)] hover:text-[var(--st-ink)] hover:bg-[var(--st-hover-bg)] transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1 cursor-pointer"
+                  className="min-h-[44px] sm:min-h-[40px] px-3 rounded-lg text-xs font-semibold text-[var(--st-aqua-ink)] hover:text-[var(--st-ink)] hover:bg-[var(--st-hover-bg)] transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1 cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5 shrink-0" />
                   <span>1x</span>
@@ -837,7 +837,7 @@ export const WaveformStudioCanvas: React.FC<WaveformStudioCanvasProps> = ({
             <button
               type="button"
               onClick={snapBackTo30s}
-              className="min-h-[40px] px-3.5 py-1.5 rounded-full border border-[var(--st-border)] bg-[var(--st-well)] text-xs font-semibold text-[var(--st-peach-ink)] hover:border-[var(--st-border-strong)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-[44px] sm:min-h-[40px] w-full sm:w-auto px-3.5 py-1.5 rounded-full border border-[var(--st-border)] bg-[var(--st-well)] text-xs font-semibold text-[var(--st-peach-ink)] hover:border-[var(--st-border-strong)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               Reset {defaultTarget.toFixed(0)}s
             </button>
@@ -849,7 +849,7 @@ export const WaveformStudioCanvas: React.FC<WaveformStudioCanvasProps> = ({
       <div
         ref={containerRef}
         onWheel={handleWheel}
-        className="relative w-full h-[192px] rounded-xl border border-[var(--st-border)] bg-[var(--st-inset)] overflow-hidden select-none"
+        className="relative w-full h-[184px] sm:h-[192px] rounded-xl border border-[var(--st-border)] bg-[var(--st-inset)] overflow-hidden select-none"
         onPointerMove={(e) => setHoverSec(secFromClientX(e.clientX))}
         onPointerLeave={() => setHoverSec(null)}
         onClick={(e) => {
@@ -882,7 +882,7 @@ export const WaveformStudioCanvas: React.FC<WaveformStudioCanvasProps> = ({
               };
               setDragMode('window');
             }}
-            className="touch-none absolute top-[22px] h-6 overflow-hidden cursor-grab active:cursor-grabbing bg-[#08CB00]/22 hover:bg-[#08CB00]/35 border-b border-[#08CB00]/75 transition-colors flex items-center justify-center"
+            className="touch-none absolute top-[20px] sm:top-[22px] h-7 sm:h-6 overflow-hidden cursor-grab active:cursor-grabbing bg-[var(--st-accent-soft)] hover:brightness-110 border-b border-[var(--st-accent)] transition-colors flex items-center justify-center"
           >
             <span className="text-[10px] font-mono font-semibold tabular-nums text-[var(--st-ink)] pointer-events-none truncate px-2">
               {clipDuration.toFixed(2)}s
@@ -894,7 +894,7 @@ export const WaveformStudioCanvas: React.FC<WaveformStudioCanvasProps> = ({
           <button
             type="button"
             aria-label="Adjust ringtone start handle"
-            style={{ left: `calc(${startPct}% - 14px)` }}
+            style={{ left: `${startPct}%` }}
             onPointerDown={(e) => {
               e.stopPropagation();
               dragOriginRef.current = {
@@ -905,9 +905,9 @@ export const WaveformStudioCanvas: React.FC<WaveformStudioCanvasProps> = ({
               };
               setDragMode('start');
             }}
-            className="touch-none absolute top-[22px] bottom-[24px] w-7 cursor-ew-resize group flex items-center justify-center focus:outline-none"
+            className="touch-none absolute top-[20px] sm:top-[22px] bottom-[22px] sm:bottom-[24px] -translate-x-1/2 w-9 sm:w-7 cursor-ew-resize group flex items-center justify-center focus:outline-none"
           >
-            <span className="w-1.5 h-12 rounded-full bg-[#08CB00] group-hover:scale-y-110 transition-transform shadow-sm" />
+            <span className="w-1.5 h-12 rounded-full bg-[var(--st-accent)] group-hover:scale-y-110 transition-transform shadow-sm" />
           </button>
         )}
 
@@ -915,7 +915,7 @@ export const WaveformStudioCanvas: React.FC<WaveformStudioCanvasProps> = ({
           <button
             type="button"
             aria-label="Adjust ringtone end handle"
-            style={{ left: `calc(${endPct}% - 14px)` }}
+            style={{ left: `${endPct}%` }}
             onPointerDown={(e) => {
               e.stopPropagation();
               dragOriginRef.current = {
@@ -926,9 +926,9 @@ export const WaveformStudioCanvas: React.FC<WaveformStudioCanvasProps> = ({
               };
               setDragMode('end');
             }}
-            className="touch-none absolute top-[22px] bottom-[24px] w-7 cursor-ew-resize group flex items-center justify-center focus:outline-none"
+            className="touch-none absolute top-[20px] sm:top-[22px] bottom-[22px] sm:bottom-[24px] -translate-x-1/2 w-9 sm:w-7 cursor-ew-resize group flex items-center justify-center focus:outline-none"
           >
-            <span className="w-1.5 h-12 rounded-full bg-[#08CB00] group-hover:scale-y-110 transition-transform shadow-sm" />
+            <span className="w-1.5 h-12 rounded-full bg-[var(--st-accent)] group-hover:scale-y-110 transition-transform shadow-sm" />
           </button>
         )}
       </div>
@@ -949,7 +949,7 @@ export const WaveformStudioCanvas: React.FC<WaveformStudioCanvasProps> = ({
               );
               setViewStartSec(nextStart);
             }}
-            className="relative h-8 rounded-lg bg-[var(--st-well)] border border-[var(--st-border)] overflow-hidden cursor-pointer select-none"
+            className="relative h-10 sm:h-8 rounded-lg bg-[var(--st-well)] border border-[var(--st-border)] overflow-hidden cursor-pointer select-none"
             aria-label="Waveform pan overview"
           >
             <div
@@ -957,7 +957,7 @@ export const WaveformStudioCanvas: React.FC<WaveformStudioCanvasProps> = ({
                 left: `${overviewClipLeftPct}%`,
                 width: `${Math.max(0.8, overviewClipWidthPct)}%`,
               }}
-              className="absolute inset-y-1 rounded bg-[#08CB00]/30 pointer-events-none"
+              className="absolute inset-y-1 rounded bg-[var(--st-accent-soft)] border border-[var(--st-accent-border)] pointer-events-none"
             />
             <div
               style={{

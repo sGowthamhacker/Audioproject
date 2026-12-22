@@ -340,7 +340,7 @@ export const SourceIngestionPanel: React.FC<SourceIngestionPanelProps> = ({
   };
 
   return (
-    <section id="studio-tool" className="w-full pt-5 sm:pt-7 pb-6">
+    <section id="studio-tool" className="w-full pt-3.5 sm:pt-7 pb-4 sm:pb-6">
       <input
         ref={fileInputRef}
         type="file"
@@ -354,22 +354,14 @@ export const SourceIngestionPanel: React.FC<SourceIngestionPanelProps> = ({
         }}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-stretch">
-        {/* Studio Visual Banner */}
-        <div className="lg:col-span-5 relative overflow-hidden rounded-2xl border border-[#FFFDF6]/14 bg-black p-5 sm:p-7 flex flex-col justify-between gap-6">
-          <img
-            src={studioBannerImg}
-            alt="Mastering studio console backdrop"
-            referrerPolicy="no-referrer"
-            className="absolute inset-0 w-full h-full object-cover opacity-55 pointer-events-none select-none"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-br from-black/95 via-black/82 to-black/50 pointer-events-none"
-          />
-
-          <div className="relative z-10 flex items-center lg:flex-col lg:items-start gap-4 sm:gap-5">
-            <div className="relative w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-2xl overflow-hidden bg-black border border-[#08CB00]/45 shadow-lg shadow-black/60 shrink-0 flex items-center justify-center">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 lg:gap-6 items-stretch">
+        {/* Studio Visual Glass Pane */}
+        <div
+          data-glass-pane
+          className="lg:col-span-5 relative overflow-hidden rounded-2xl sm:rounded-3xl studio-glass-pane p-4 sm:p-7 flex flex-col justify-between gap-4 sm:gap-6"
+        >
+          <div className="flex items-center lg:flex-col lg:items-start gap-3.5 sm:gap-5">
+            <div className="relative w-14 h-14 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-2xl overflow-hidden bg-[var(--st-well)] border border-[var(--st-accent-border)] shadow-md shrink-0 flex items-center justify-center">
               <img
                 src={songCoverVinylImg}
                 alt="Ringtone Studio vinyl artwork"
@@ -377,41 +369,58 @@ export const SourceIngestionPanel: React.FC<SourceIngestionPanelProps> = ({
                 className="w-full h-full object-cover"
               />
               <span className="sr-only">
-                <Disc3 className="w-6 h-6 text-[#08CB00]" />
+                <Disc3 className="w-6 h-6 text-[var(--st-accent)]" />
               </span>
             </div>
 
-            <div className="min-w-0 flex-1 w-full space-y-2">
-              <h2 className="text-xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#FFFDF6]">
+            <div className="min-w-0 flex-1 w-full space-y-1.5 sm:space-y-2">
+              <h2 className="text-xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[var(--st-ink)]">
                 Load Your Song
               </h2>
               <MarqueeText
                 alwaysScroll
                 speedSec={18}
                 text="MP3 · WAV · M4A · M4R iPhone · YouTube & Audio URL · Vocal & BGM Isolator · 30s Auto Master"
-                className="text-xs sm:text-sm font-medium text-[#9ED3DC]"
+                className="text-xs sm:text-sm font-medium text-[var(--st-aqua-ink)]"
               />
             </div>
           </div>
 
-          <div className="relative z-10 hidden lg:block space-y-3 border-t border-[#FFFDF6]/14 pt-5 text-xs text-[#FFFDF6]/80">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-[#9ED3DC] font-medium">01. Source Input</span>
-              <span className="font-mono tabular-nums text-[#FFFDF6]/70">File · URL · YouTube</span>
+          <div className="lg:hidden grid grid-cols-3 gap-2 border-t border-[var(--st-divider)] pt-3 text-[11px] font-mono tabular-nums text-[var(--st-ink-muted)]">
+            <div className="truncate">
+              <span className="text-[var(--st-aqua-ink)] font-semibold">01.</span> Input
             </div>
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-[#9ED3DC] font-medium">02. Mood Analysis</span>
-              <span className="font-mono tabular-nums text-[#FFFDF6]/70">Lyrics · Beats · Peaks</span>
+            <div className="truncate text-center">
+              <span className="text-[var(--st-sky-ink)] font-semibold">02.</span> Mood
             </div>
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-[#9ED3DC] font-medium">03. Studio Master</span>
-              <span className="font-mono tabular-nums text-[#08CB00]">EQ · Stems · MP3 / M4R / WAV</span>
+            <div className="truncate text-right">
+              <span className="text-[var(--st-green-ink)] font-semibold">03.</span> Master
+            </div>
+          </div>
+
+          <div className="hidden lg:block space-y-2.5 border-t border-[var(--st-divider)] pt-5 text-xs text-[var(--st-ink-muted)]">
+            <div className="flex items-center justify-between gap-3 rounded-xl studio-glass-well px-3.5 py-2.5">
+              <span className="text-[var(--st-aqua-ink)] font-semibold">01. Source Input</span>
+              <span className="font-mono tabular-nums text-[var(--st-ink)]">File · URL · YouTube</span>
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-xl studio-glass-well px-3.5 py-2.5">
+              <span className="text-[var(--st-sky-ink)] font-semibold">02. Mood Analysis</span>
+              <span className="font-mono tabular-nums text-[var(--st-ink)]">Lyrics · Beats · Peaks</span>
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-xl studio-glass-well px-3.5 py-2.5">
+              <span className="text-[var(--st-green-ink)] font-semibold">03. Studio Master</span>
+              <span className="font-mono tabular-nums text-[var(--st-green-ink)] font-semibold">
+                EQ · Stems · MP3 / M4R / WAV
+              </span>
             </div>
           </div>
         </div>
 
         {/* Unified Source Console */}
-        <div className="lg:col-span-7 rounded-2xl border border-[var(--st-border)] bg-[var(--st-card)] p-4 sm:p-7 flex flex-col justify-center transition-colors duration-200">
+        <div
+          data-glass-pane
+          className="lg:col-span-7 rounded-2xl sm:rounded-3xl studio-glass-pane p-4 sm:p-7 flex flex-col justify-center transition-colors duration-200"
+        >
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div
               role="tablist"
@@ -429,7 +438,7 @@ export const SourceIngestionPanel: React.FC<SourceIngestionPanelProps> = ({
                 }}
                 className={`min-h-[44px] min-w-0 inline-flex items-center justify-center gap-1.5 px-2 sm:px-4 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98] ${
                   activeTab === 'file'
-                    ? 'bg-[var(--st-active)] text-[var(--st-ink)] border border-[#08CB00]/55 shadow-xs'
+                    ? 'bg-[var(--st-active)] text-[var(--st-ink)] border border-[var(--st-accent-border)] shadow-xs'
                     : 'text-[var(--st-ink-muted)] hover:text-[var(--st-ink)]'
                 }`}
               >
@@ -503,29 +512,29 @@ export const SourceIngestionPanel: React.FC<SourceIngestionPanelProps> = ({
                 fileInputRef.current?.click();
               }}
               aria-disabled={!ownsAudioRights || isLoading}
-              className={`rounded-2xl border border-dashed transition-colors px-4 py-10 sm:py-14 text-center ${
+              className={`rounded-2xl border border-dashed transition-colors px-4 py-8 sm:py-14 text-center ${
                 !ownsAudioRights
                   ? 'border-[var(--st-border)] bg-[var(--st-well-soft)] opacity-60 cursor-not-allowed'
                   : isDragging
-                    ? 'border-[#08CB00] bg-[#08CB00]/12 cursor-pointer'
-                    : 'border-[var(--st-border-strong)] bg-[var(--st-well-soft)] hover:border-[#08CB00]/70 cursor-pointer active:scale-[0.99]'
+                    ? 'border-[var(--st-accent)] bg-[var(--st-accent-soft)] cursor-pointer'
+                    : 'border-[var(--st-border-strong)] bg-[var(--st-well-soft)] hover:border-[var(--st-accent-border)] cursor-pointer active:scale-[0.99]'
               }`}
             >
               {isLoading ? (
                 <div className="flex flex-col items-center gap-3">
-                  <Loader2 className="w-8 h-8 text-[var(--st-green-ink)] animate-spin" />
+                  <Loader2 className="w-8 h-8 text-[var(--st-accent-ink)] animate-spin" />
                   <p className="text-sm font-medium text-[var(--st-ink)]">{loadingLabel}</p>
                 </div>
               ) : (
-                <div className="flex flex-col items-center gap-4">
+                <div className="flex flex-col items-center gap-3.5 sm:gap-4">
                   <div
-                    className={`w-16 h-16 rounded-full flex items-center justify-center shadow-lg ${
+                    className={`w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center ${
                       ownsAudioRights
-                        ? 'bg-[#08CB00] text-black shadow-[#08CB00]/20'
+                        ? 'studio-btn-primary'
                         : 'bg-[var(--st-well)] text-[var(--st-ink-muted)] border border-[var(--st-border-strong)]'
                     }`}
                   >
-                    <Upload className="w-7 h-7 stroke-[2.25]" />
+                    <Upload className="w-6 h-6 sm:w-7 sm:h-7 stroke-[2.25]" />
                   </div>
                   <div className="space-y-1">
                     <p className="text-base sm:text-lg font-bold text-[var(--st-ink)]">
@@ -564,7 +573,7 @@ export const SourceIngestionPanel: React.FC<SourceIngestionPanelProps> = ({
                         ? 'https://www.youtube.com/watch?v=...'
                         : 'https://example.com/tracks/anthem.mp3'
                     }
-                    className="min-h-[48px] flex-1 px-4 py-2.5 rounded-xl border border-[var(--st-border-strong)] bg-[var(--st-well)] text-base sm:text-sm text-[var(--st-ink)] placeholder:text-[var(--st-ink-faint)] focus:outline-none focus:border-[#08CB00]"
+                    className="min-h-[48px] flex-1 px-4 py-2.5 rounded-xl border border-[var(--st-border-strong)] bg-[var(--st-well)] text-base sm:text-sm text-[var(--st-ink)] placeholder:text-[var(--st-ink-faint)] focus:outline-none focus:border-[var(--st-accent)]"
                   />
                   <button
                     type={isLoading ? 'button' : 'submit'}
@@ -576,13 +585,13 @@ export const SourceIngestionPanel: React.FC<SourceIngestionPanelProps> = ({
                           : handleCancelLoad
                         : undefined
                     }
-                    className={`min-h-[48px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full text-sm font-bold transition-all whitespace-nowrap shrink-0 ${
+                    className={`min-h-[48px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full text-sm font-semibold whitespace-nowrap shrink-0 ${
                       isLoading
                         ? loadingStage === 'done'
-                          ? 'bg-[#08CB00] text-black hover:brightness-110 cursor-pointer'
-                          : 'bg-[var(--st-well)] text-[var(--st-ink)] border border-[var(--st-border-strong)] hover:border-[#FFA239] hover:text-[var(--st-amber-ink)] cursor-pointer'
+                          ? 'studio-btn-primary cursor-pointer'
+                          : 'studio-btn-secondary hover:border-[#FFA239] hover:text-[var(--st-amber-ink)] cursor-pointer'
                         : ownsAudioRights
-                          ? 'bg-[#08CB00] text-black hover:brightness-110 cursor-pointer active:scale-[0.98]'
+                          ? 'studio-btn-primary cursor-pointer active:scale-[0.98]'
                           : 'bg-[var(--st-well)] text-[var(--st-ink-disabled)] border border-[var(--st-border)] cursor-not-allowed'
                     }`}
                   >
@@ -613,7 +622,7 @@ export const SourceIngestionPanel: React.FC<SourceIngestionPanelProps> = ({
                   aria-live="polite"
                   className={`relative overflow-hidden rounded-xl border p-4 sm:p-5 space-y-4 transition-colors duration-200 ${
                     loadingStage === 'done'
-                      ? 'border-[#08CB00]/65 bg-[#08CB00]/8'
+                      ? 'border-[var(--st-accent-border)] bg-[var(--st-accent-soft)]'
                       : 'border-[var(--st-border-strong)] bg-[var(--st-well)]'
                   }`}
                 >
@@ -622,16 +631,16 @@ export const SourceIngestionPanel: React.FC<SourceIngestionPanelProps> = ({
                     className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-[var(--st-divider)] overflow-hidden"
                   >
                     {loadingStage === 'done' ? (
-                      <div className="h-full w-full bg-[#08CB00]" />
+                      <div className="h-full w-full bg-[var(--st-accent)]" />
                     ) : (
-                      <div className="studio-sweep-beam h-full w-2/5 bg-gradient-to-r from-transparent via-[#08CB00] to-transparent" />
+                      <div className="studio-sweep-beam h-full w-2/5 bg-gradient-to-r from-transparent via-[var(--st-accent)] to-transparent" />
                     )}
                   </div>
 
                   <div className="flex items-center justify-between gap-4">
                     <div className="flex items-center gap-3.5 min-w-0">
                       {loadingStage === 'done' ? (
-                        <div className="w-9 h-9 rounded-full bg-[#08CB00] text-black flex items-center justify-center shrink-0 shadow-sm shadow-[#08CB00]/30">
+                        <div className="studio-btn-primary w-9 h-9 rounded-full flex items-center justify-center shrink-0">
                           <Check className="w-5 h-5 stroke-[3]" />
                         </div>
                       ) : (
@@ -712,19 +721,19 @@ export const SourceIngestionPanel: React.FC<SourceIngestionPanelProps> = ({
                         <div key={item.id} className="min-w-0 space-y-1.5">
                           <div className="relative h-1 w-full rounded-full bg-[var(--st-divider)] overflow-hidden">
                             {isDone ? (
-                              <div className="h-full w-full bg-[#08CB00]" />
+                              <div className="h-full w-full bg-[var(--st-accent)]" />
                             ) : isCurrent ? (
-                              <div className="studio-sweep-beam h-full w-1/2 rounded-full bg-gradient-to-r from-[#97D7FF] via-[#08CB00] to-[#9ED3DC]" />
+                              <div className="studio-sweep-beam h-full w-1/2 rounded-full bg-gradient-to-r from-[#97D7FF] via-[var(--st-accent)] to-[#9ED3DC]" />
                             ) : null}
                           </div>
                           <div className="flex items-center gap-1.5 min-w-0">
                             {isDone ? (
-                              <Check className="w-3.5 h-3.5 text-[var(--st-green-ink)] shrink-0 stroke-[2.75]" />
+                              <Check className="w-3.5 h-3.5 text-[var(--st-accent-ink)] shrink-0 stroke-[2.75]" />
                             ) : (
                               <span
                                 className={`font-mono tabular-nums text-[11px] shrink-0 ${
                                   isCurrent
-                                    ? 'text-[var(--st-green-ink)] font-semibold'
+                                    ? 'text-[var(--st-accent-ink)] font-semibold'
                                     : 'text-[var(--st-ink-faint)]'
                                 }`}
                               >
@@ -753,9 +762,9 @@ export const SourceIngestionPanel: React.FC<SourceIngestionPanelProps> = ({
           {/* Mandatory Rights Confirmation Checkbox */}
           <label
             htmlFor="audio-rights-confirmation"
-            className={`mt-4 flex items-start gap-3 rounded-xl border px-3.5 py-3 text-xs sm:text-sm transition-colors cursor-pointer select-none ${
+            className={`mt-4 min-h-[48px] flex items-center gap-3 rounded-xl border px-3.5 py-3 text-xs sm:text-sm transition-colors cursor-pointer select-none ${
               ownsAudioRights
-                ? 'border-[#08CB00]/55 bg-[#08CB00]/8 text-[var(--st-ink)]'
+                ? 'border-[var(--st-accent-border)] bg-[var(--st-accent-soft)] text-[var(--st-ink)]'
                 : 'border-[var(--st-border-strong)] bg-[var(--st-well)] text-[var(--st-ink-muted)] hover:border-[var(--st-ink-muted)]'
             }`}
           >
@@ -768,7 +777,7 @@ export const SourceIngestionPanel: React.FC<SourceIngestionPanelProps> = ({
                 setOwnsAudioRights(e.target.checked);
                 if (e.target.checked) setErrorMsg(null);
               }}
-              className="mt-0.5 h-4 w-4 shrink-0 rounded accent-[#08CB00] cursor-pointer"
+              className="h-5 w-5 sm:h-4 sm:w-4 shrink-0 rounded accent-[var(--st-accent)] cursor-pointer"
             />
             <span className="font-medium leading-snug">
               I confirm I own this audio or have the rights to use it.
@@ -820,9 +829,9 @@ export const SourceIngestionPanel: React.FC<SourceIngestionPanelProps> = ({
                         if (!ensureHumanVerified()) return;
                         fileInputRef.current?.click();
                       }}
-                      className={`min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all whitespace-nowrap shrink-0 ${
+                      className={`min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 ${
                         ownsAudioRights
-                          ? 'bg-[#08CB00] text-black hover:brightness-110 cursor-pointer'
+                          ? 'studio-btn-primary cursor-pointer active:scale-[0.98]'
                           : 'bg-[var(--st-well)] text-[var(--st-ink-disabled)] border border-[var(--st-border)] cursor-not-allowed'
                       }`}
                     >

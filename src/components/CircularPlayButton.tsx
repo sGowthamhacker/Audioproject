@@ -53,32 +53,30 @@ export const CircularPlayButton: React.FC<CircularPlayButtonProps> = ({
   let innerSurfaceClass = '';
   if (isPlaying) {
     innerSurfaceClass =
-      'bg-[#0B120B] text-[#08CB00] border border-[#08CB00]/75 shadow-md shadow-[#08CB00]/25';
+      'studio-btn-primary shadow-md';
   } else if (variant === 'primary' || selected) {
     innerSurfaceClass =
-      'bg-[#08CB00] text-black shadow-lg shadow-[#08CB00]/25 group-hover:brightness-110';
+      'studio-btn-primary';
   } else if (variant === 'card') {
     innerSurfaceClass =
-      'bg-[#FFFDF6]/14 text-[#FFFDF6] backdrop-blur-sm border border-[#FFFDF6]/20 group-hover:bg-[#08CB00] group-hover:text-black group-hover:border-[#08CB00]';
+      'bg-[var(--st-card-solid)] text-[var(--st-ink)] backdrop-blur-sm border border-[var(--st-border-strong)] shadow-sm group-hover:bg-[var(--st-accent)] group-hover:text-white group-hover:border-[var(--st-accent)]';
   } else {
     innerSurfaceClass =
-      'bg-[var(--st-chip-bg)] text-[var(--st-ink)] border border-[var(--st-border)] group-hover:bg-[#08CB00] group-hover:text-black group-hover:border-[#08CB00]';
+      'bg-[var(--st-chip-bg)] text-[var(--st-ink)] border border-[var(--st-border)] group-hover:bg-[var(--st-accent)] group-hover:text-white group-hover:border-[var(--st-accent)]';
   }
 
   const trackColor = isPlaying
-    ? 'rgba(8, 203, 0, 0.22)'
-    : variant === 'card'
-      ? 'rgba(255, 253, 246, 0.16)'
-      : 'var(--st-border)';
+    ? 'var(--st-accent-soft)'
+    : 'var(--st-border)';
 
-  const arcColor = isPlaying ? '#08CB00' : 'var(--st-sky-ink)';
+  const arcColor = isPlaying ? 'var(--st-accent)' : 'var(--st-sky-ink)';
 
   const visualContent = (
     <>
       {isPlaying && (
         <span
           aria-hidden="true"
-          className="absolute inset-0 rounded-full bg-[#08CB00]/18 animate-pulse motion-reduce:animate-none pointer-events-none"
+          className="absolute inset-0 rounded-full bg-[var(--st-accent-soft)] animate-pulse motion-reduce:animate-none pointer-events-none"
         />
       )}
 
@@ -107,11 +105,6 @@ export const CircularPlayButton: React.FC<CircularPlayButtonProps> = ({
             strokeDasharray={circumference}
             strokeDashoffset={dashOffset}
             transform="rotate(-90 24 24)"
-            style={
-              isPlaying
-                ? { filter: 'drop-shadow(0 0 4px rgba(8, 203, 0, 0.55))' }
-                : undefined
-            }
           />
         )}
       </svg>
@@ -143,7 +136,7 @@ export const CircularPlayButton: React.FC<CircularPlayButtonProps> = ({
       type="button"
       onClick={onClick}
       aria-label={ariaLabel}
-      className={`group relative inline-flex items-center justify-center ${cfg.outer} rounded-full shrink-0 cursor-pointer hover:scale-105 active:scale-95 transition-transform duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#08CB00]`}
+      className={`group relative inline-flex items-center justify-center ${cfg.outer} rounded-full shrink-0 cursor-pointer hover:scale-105 active:scale-95 transition-transform duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--st-accent)]`}
     >
       {visualContent}
     </button>

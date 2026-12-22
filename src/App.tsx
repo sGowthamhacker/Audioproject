@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
 import {
   Trash2,
   ArrowLeft,
@@ -51,6 +52,7 @@ import { CircularPlayButton } from './components/CircularPlayButton';
 import { MarqueeText } from './components/MarqueeText';
 import { BrandLogo } from './components/BrandLogo';
 import { AdminManagerPage } from './components/AdminManagerPage';
+import { ADMIN_LIGHT_THEMES, ADMIN_THEME_LIST, AdminLightThemeId } from './components/admin/adminThemes';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { HomeHeroBanner, HomeLandingContent } from './components/HomeLandingSections';
@@ -71,7 +73,8 @@ type StudioStep = 'source' | 'mood' | 'studio' | 'history';
 export type ThemeMode = 'dark' | 'light';
 
 const STORAGE_KEY = 'ringtone_studio_exports_v1';
-const THEME_STORAGE_KEY = 'ringtone_studio_theme_v1';
+const THEME_STORAGE_KEY = 'ringtone_studio_theme_v2';
+const GLASS_THEME_STORAGE_KEY = 'ringtone_studio_glass_theme_v1';
 
 function moodLabel(id: MoodId): string {
   return MOOD_CATEGORIES.find((m) => m.id === id)?.label || id;
@@ -96,9 +99,17 @@ export default function App() {
   const [theme, setTheme] = useState<ThemeMode>(() => {
     try {
       const saved = localStorage.getItem(THEME_STORAGE_KEY);
-      return saved === 'light' ? 'light' : 'dark';
+      return saved === 'dark' ? 'dark' : 'light';
     } catch {
-      return 'dark';
+      return 'light';
+    }
+  });
+  const [glassTheme, setGlassTheme] = useState<AdminLightThemeId>(() => {
+    try {
+      const saved = localStorage.getItem(GLASS_THEME_STORAGE_KEY) as AdminLightThemeId | null;
+      return saved && saved in ADMIN_LIGHT_THEMES ? saved : 'alabaster';
+    } catch {
+      return 'alabaster';
     }
   });
   const [pathname, setPathname] = useState<string>(() =>
@@ -234,16 +245,51 @@ export default function App() {
       root.classList.add('dark');
       root.classList.remove('light');
     }
+    root.setAttribute('data-glass-theme', glassTheme);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', theme === 'light' ? '#F6F5EF' : '#000000');
+      const darkCanvasByTheme: Record<AdminLightThemeId, string> = {
+        alabaster: '#06070A',
+        porcelain: '#0B0907',
+        glacier: '#040912',
+        mint: '#040A08',
+        lavender: '#07060F',
+      };
+      metaTheme.setAttribute(
+        'content',
+        theme === 'light' ? ADMIN_LIGHT_THEMES[glassTheme].canvasBg : darkCanvasByTheme[glassTheme]
+      );
     }
     try {
       localStorage.setItem(THEME_STORAGE_KEY, theme);
+      localStorage.setItem(GLASS_THEME_STORAGE_KEY, glassTheme);
     } catch {
       // ignore storage errors
     }
-  }, [theme]);
+  }, [theme, glassTheme]);
+
+  useEffect(() => {
+    if (isAdminRoute || typeof window === 'undefined') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const ctx = gsap.context(() => {
+      const panes = gsap.utils.toArray<HTMLElement>('[data-glass-pane]');
+      if (panes.length === 0) return;
+      gsap.fromTo(
+        panes,
+        { opacity: 0, y: 12, scale: 0.994 },
+        {
+          opacity: 1,
+          y: 0,
+          scale: 1,
+          duration: 0.42,
+          stagger: 0.04,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+        }
+      );
+    });
+    return () => ctx.revert();
+  }, [pathname, step, isAdminRoute]);
 
   useEffect(() => {
     const onPopState = () => {
@@ -600,6 +646,10 @@ export default function App() {
   const activeStudioStep: StudioStep = step === 'history' ? 'history' : step;
   const isLight = theme === 'light';
 
+  const handleSelectGlassTheme = (id: AdminLightThemeId) => {
+    setGlassTheme(id);
+  };
+
   if (isAdminRoute) {
     return (
       <AdminManagerPage
@@ -611,25 +661,41 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--st-page)] text-[var(--st-ink)] flex flex-col overflow-x-clip transition-colors duration-200">
-      {/* Top Bar: full-width 3-zone header */}
-      <header className="border-b border-[var(--st-border)] bg-[var(--st-chrome)] md:sticky md:top-0 z-30 md:backdrop-blur-md transition-colors duration-200">
-        <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 h-14 sm:h-16 flex items-center justify-between gap-2.5 md:gap-8">
+    <div className="relative min-h-screen bg-[var(--st-page)] text-[var(--st-ink)] flex flex-col overflow-x-clip transition-colors duration-200">
+      {/* Subtle Ambient Orbs Behind Frosted Glass Surfaces */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+        <div
+          className="absolute -top-36 -left-24 w-[460px] h-[460px] rounded-full blur-3xl transition-colors duration-500"
+          style={{ background: 'var(--st-orb-a)' }}
+        />
+        <div
+          className="absolute top-1/3 -right-28 w-[520px] h-[520px] rounded-full blur-3xl transition-colors duration-500"
+          style={{ background: 'var(--st-orb-b)' }}
+        />
+        <div
+          className="absolute -bottom-32 left-1/4 w-[440px] h-[440px] rounded-full blur-3xl transition-colors duration-500"
+          style={{ background: 'var(--st-orb-c)' }}
+        />
+      </div>
+
+      {/* Top Bar: Frosted 3-Zone Apple-Minimal Header */}
+      <header className="relative md:sticky md:top-0 z-30 border-b border-[var(--st-border)] studio-glass-chrome transition-colors duration-200">
+        <div className="w-full px-3 sm:px-6 lg:px-8 xl:px-10 h-14 sm:h-16 flex items-center justify-between gap-2 md:gap-6">
           <a
             href="/"
             onClick={(e) => {
               e.preventDefault();
               navigateTo('/', 'source');
             }}
-            className="inline-flex items-center gap-2.5 text-base sm:text-lg font-bold tracking-tight text-[var(--st-ink)] whitespace-nowrap shrink-0 cursor-pointer group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#08CB00] rounded-lg"
+            className="inline-flex items-center gap-2 sm:gap-2.5 text-[15px] sm:text-lg font-bold tracking-tight text-[var(--st-ink)] min-w-0 shrink cursor-pointer group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--st-accent)] rounded-lg"
           >
-            <BrandLogo className="w-8 h-8 transition-transform duration-150 group-hover:scale-105" />
-            <span>Ringtone Studio</span>
+            <BrandLogo className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 transition-transform duration-150 group-hover:scale-105" />
+            <span className="truncate">Ringtone Studio</span>
           </a>
 
           <nav
             aria-label="Primary site and studio navigation"
-            className="hidden md:flex items-center gap-5 lg:gap-6 text-sm font-medium"
+            className="hidden md:flex items-center gap-1 lg:gap-2 text-xs lg:text-sm font-medium shrink-0"
           >
             <a
               href="/"
@@ -637,28 +703,34 @@ export default function App() {
                 e.preventDefault();
                 navigateTo('/', 'source');
               }}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
+              className={`relative min-h-[40px] inline-flex items-center gap-1.5 px-2.5 lg:px-3 py-1 rounded-lg whitespace-nowrap shrink-0 transition-colors ${
                 isHomeRoute && activeStudioStep === 'source'
-                  ? 'text-[var(--st-green-ink)] font-semibold'
-                  : 'text-[var(--st-ink-muted)] hover:text-[var(--st-ink)]'
+                  ? 'text-[var(--st-accent-ink)] font-semibold'
+                  : 'text-[var(--st-ink-muted)] hover:text-[var(--st-ink)] hover:bg-[var(--st-hover-bg)]'
               }`}
             >
-              <Disc3 className="w-4 h-4" />
+              <Disc3 className="w-3.5 h-3.5" />
               <span>Studio</span>
+              {isHomeRoute && activeStudioStep === 'source' && (
+                <span aria-hidden="true" className="absolute bottom-0.5 left-2.5 right-2.5 h-[2px] rounded-full bg-[var(--st-accent)]" />
+              )}
             </a>
 
             {track && (
               <button
                 type="button"
                 onClick={() => navigateTo('/', 'mood')}
-                className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                className={`relative min-h-[40px] inline-flex items-center gap-1.5 px-2.5 lg:px-3 py-1 rounded-lg whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   isHomeRoute && activeStudioStep === 'mood'
-                    ? 'text-[var(--st-green-ink)] font-semibold'
-                    : 'text-[var(--st-ink-muted)] hover:text-[var(--st-ink)]'
+                    ? 'text-[var(--st-accent-ink)] font-semibold'
+                    : 'text-[var(--st-ink-muted)] hover:text-[var(--st-ink)] hover:bg-[var(--st-hover-bg)]'
                 }`}
               >
-                <SlidersHorizontal className="w-4 h-4" />
+                <SlidersHorizontal className="w-3.5 h-3.5" />
                 <span>Mood</span>
+                {isHomeRoute && activeStudioStep === 'mood' && (
+                  <span aria-hidden="true" className="absolute bottom-0.5 left-2.5 right-2.5 h-[2px] rounded-full bg-[var(--st-accent)]" />
+                )}
               </button>
             )}
 
@@ -666,20 +738,23 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => navigateTo('/', 'studio')}
-                className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                className={`relative min-h-[40px] inline-flex items-center gap-1.5 px-2.5 lg:px-3 py-1 rounded-lg whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   isHomeRoute && activeStudioStep === 'studio'
-                    ? 'text-[var(--st-green-ink)] font-semibold'
-                    : 'text-[var(--st-ink-muted)] hover:text-[var(--st-ink)]'
+                    ? 'text-[var(--st-accent-ink)] font-semibold'
+                    : 'text-[var(--st-ink-muted)] hover:text-[var(--st-ink)] hover:bg-[var(--st-hover-bg)]'
                 }`}
               >
                 <Play
                   className={`w-3.5 h-3.5 ${
                     isHomeRoute && activeStudioStep === 'studio'
-                      ? 'fill-[var(--st-green-ink)]'
+                      ? 'fill-[var(--st-accent-ink)]'
                       : 'fill-current'
                   }`}
                 />
                 <span>Editor</span>
+                {isHomeRoute && activeStudioStep === 'studio' && (
+                  <span aria-hidden="true" className="absolute bottom-0.5 left-2.5 right-2.5 h-[2px] rounded-full bg-[var(--st-accent)]" />
+                )}
               </button>
             )}
 
@@ -689,14 +764,17 @@ export default function App() {
                 e.preventDefault();
                 navigateTo('/guides');
               }}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
+              className={`relative min-h-[40px] inline-flex items-center gap-1.5 px-2.5 lg:px-3 py-1 rounded-lg whitespace-nowrap shrink-0 transition-colors ${
                 pathname === '/guides' || pathname.startsWith('/guides/')
-                  ? 'text-[var(--st-green-ink)] font-semibold'
-                  : 'text-[var(--st-ink-muted)] hover:text-[var(--st-ink)]'
+                  ? 'text-[var(--st-accent-ink)] font-semibold'
+                  : 'text-[var(--st-ink-muted)] hover:text-[var(--st-ink)] hover:bg-[var(--st-hover-bg)]'
               }`}
             >
-              <BookOpen className="w-4 h-4" />
+              <BookOpen className="w-3.5 h-3.5" />
               <span>Guides</span>
+              {(pathname === '/guides' || pathname.startsWith('/guides/')) && (
+                <span aria-hidden="true" className="absolute bottom-0.5 left-2.5 right-2.5 h-[2px] rounded-full bg-[var(--st-accent)]" />
+              )}
             </a>
 
             <a
@@ -705,13 +783,16 @@ export default function App() {
                 e.preventDefault();
                 navigateTo('/about');
               }}
-              className={`whitespace-nowrap shrink-0 transition-colors ${
+              className={`relative min-h-[40px] inline-flex items-center px-2.5 lg:px-3 py-1 rounded-lg whitespace-nowrap shrink-0 transition-colors ${
                 pathname === '/about'
-                  ? 'text-[var(--st-green-ink)] font-semibold'
-                  : 'text-[var(--st-ink-muted)] hover:text-[var(--st-ink)]'
+                  ? 'text-[var(--st-accent-ink)] font-semibold'
+                  : 'text-[var(--st-ink-muted)] hover:text-[var(--st-ink)] hover:bg-[var(--st-hover-bg)]'
               }`}
             >
-              About
+              <span>About</span>
+              {pathname === '/about' && (
+                <span aria-hidden="true" className="absolute bottom-0.5 left-2.5 right-2.5 h-[2px] rounded-full bg-[var(--st-accent)]" />
+              )}
             </a>
 
             <a
@@ -720,47 +801,82 @@ export default function App() {
                 e.preventDefault();
                 navigateTo('/contact');
               }}
-              className={`whitespace-nowrap shrink-0 transition-colors ${
+              className={`relative min-h-[40px] inline-flex items-center px-2.5 lg:px-3 py-1 rounded-lg whitespace-nowrap shrink-0 transition-colors ${
                 pathname === '/contact'
-                  ? 'text-[var(--st-green-ink)] font-semibold'
-                  : 'text-[var(--st-ink-muted)] hover:text-[var(--st-ink)]'
+                  ? 'text-[var(--st-accent-ink)] font-semibold'
+                  : 'text-[var(--st-ink-muted)] hover:text-[var(--st-ink)] hover:bg-[var(--st-hover-bg)]'
               }`}
             >
-              Contact
+              <span>Contact</span>
+              {pathname === '/contact' && (
+                <span aria-hidden="true" className="absolute bottom-0.5 left-2.5 right-2.5 h-[2px] rounded-full bg-[var(--st-accent)]" />
+              )}
             </a>
 
             <button
               type="button"
               onClick={() => navigateTo('/', 'history')}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+              className={`relative min-h-[40px] inline-flex items-center gap-1.5 px-2.5 lg:px-3 py-1 rounded-lg whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 isHomeRoute && activeStudioStep === 'history'
-                  ? 'text-[var(--st-green-ink)] font-semibold'
-                  : 'text-[var(--st-ink-muted)] hover:text-[var(--st-ink)]'
+                  ? 'text-[var(--st-accent-ink)] font-semibold'
+                  : 'text-[var(--st-ink-muted)] hover:text-[var(--st-ink)] hover:bg-[var(--st-hover-bg)]'
               }`}
             >
-              <ListMusic className="w-4 h-4" />
-              <span>Saved ({savedClips.length})</span>
+              <ListMusic className="w-3.5 h-3.5" />
+              <span className="tabular-nums">Saved ({savedClips.length})</span>
+              {isHomeRoute && activeStudioStep === 'history' && (
+                <span aria-hidden="true" className="absolute bottom-0.5 left-2.5 right-2.5 h-[2px] rounded-full bg-[var(--st-accent)]" />
+              )}
             </button>
           </nav>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div
+              role="group"
+              aria-label="Glass theme presets"
+              className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full studio-glass-well border border-[var(--st-border-strong)]"
+            >
+              {ADMIN_THEME_LIST.map((preset) => {
+                const selected = glassTheme === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    title={`${preset.label} glass theme`}
+                    aria-label={`${preset.label} glass theme`}
+                    aria-pressed={selected}
+                    onClick={() => handleSelectGlassTheme(preset.id)}
+                    className={`w-5 h-5 rounded-full border transition-all cursor-pointer ${
+                      selected
+                        ? 'ring-2 ring-[var(--st-accent)] ring-offset-1 ring-offset-[var(--st-page)] scale-110 border-white/80 dark:border-white/90'
+                        : 'border-slate-900/25 dark:border-white/35 hover:scale-105'
+                    }`}
+                    style={{
+                      background: `linear-gradient(135deg, ${preset.swatch} 15%, ${preset.accent} 92%)`,
+                    }}
+                  />
+                );
+              })}
+            </div>
+
             <PWAInstallButton />
+
             <button
               type="button"
               onClick={toggleTheme}
               aria-label={isLight ? 'Switch to dark mode' : 'Switch to light mode'}
               aria-pressed={isLight}
               title={isLight ? 'Switch to dark mode' : 'Switch to light mode'}
-              className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-full border border-[var(--st-border-strong)] bg-[var(--st-card)] text-xs font-semibold text-[var(--st-ink)] hover:border-[#08CB00] transition-colors whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98]"
+              className="studio-btn-secondary min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98]"
             >
               {isLight ? (
                 <>
-                  <Moon className="w-3.5 h-3.5 text-[var(--st-ink)] shrink-0" />
+                  <Moon className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[var(--st-ink)] shrink-0" />
                   <span className="hidden sm:inline">Dark</span>
                 </>
               ) : (
                 <>
-                  <Sun className="w-3.5 h-3.5 text-[#FFA239] shrink-0" />
+                  <Sun className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[#FFA239] shrink-0" />
                   <span className="hidden sm:inline">Light</span>
                 </>
               )}
@@ -769,7 +885,7 @@ export default function App() {
             <button
               type="button"
               onClick={handleResetStudio}
-              className="min-h-[38px] px-4 py-1.5 rounded-full bg-[#08CB00] text-black text-xs font-bold hover:brightness-110 transition-all whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98]"
+              className="studio-btn-primary min-h-[44px] sm:min-h-[40px] px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98]"
             >
               New Audio
             </button>
@@ -778,7 +894,7 @@ export default function App() {
       </header>
 
       {/* Main Content Router */}
-      <main className="flex-1 min-w-0 w-full px-4 sm:px-6 lg:px-8 xl:px-10">
+      <main className="relative z-10 flex-1 min-w-0 w-full px-3.5 sm:px-6 lg:px-8 xl:px-10">
         {pathname === '/about' ? (
           <AboutPage onNavigate={(p) => navigateTo(p)} />
         ) : pathname === '/contact' ? (
@@ -802,6 +918,9 @@ export default function App() {
                 <HomeHeroBanner
                   onStartTool={navigateToStudioTool}
                   onNavigate={(p) => navigateTo(p)}
+                  theme={theme}
+                  glassTheme={glassTheme}
+                  onSelectGlassTheme={handleSelectGlassTheme}
                 />
                 <SourceIngestionPanel onTrackLoaded={handleTrackLoaded} />
                 <HomeLandingContent
@@ -839,24 +958,32 @@ export default function App() {
 
             {step === 'history' && (
               <section className="w-full pt-4 sm:pt-6 pb-28 md:pb-12 space-y-5">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
-                  <h1 className="text-xl sm:text-2xl font-bold text-[var(--st-ink)]">
-                    Saved Ringtones
-                  </h1>
+                <div
+                  data-glass-pane
+                  className="studio-glass-pane rounded-3xl p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5"
+                >
+                  <div>
+                    <h1 className="text-xl sm:text-2xl font-bold text-[var(--st-ink)]">
+                      Saved Ringtones
+                    </h1>
+                    <p className="text-xs text-[var(--st-ink-muted)] mt-0.5">
+                      Stored locally in your browser for instant offline replay and download.
+                    </p>
+                  </div>
                   <div className="flex flex-wrap items-center gap-2.5">
                     <button
                       type="button"
                       onClick={() => setStep(analysis ? 'studio' : track ? 'mood' : 'source')}
-                      className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[var(--st-border-strong)] bg-[var(--st-card)] text-xs font-semibold text-[var(--st-ink)] hover:border-[#08CB00]/60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      className="studio-btn-secondary min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98]"
                     >
-                      <ArrowLeft className="w-3.5 h-3.5 text-[var(--st-sky-ink)]" />
+                      <ArrowLeft className="w-3.5 h-3.5 text-[var(--st-accent-ink)]" />
                       <span>Studio</span>
                     </button>
                     {savedClips.length > 0 && (
                       <button
                         type="button"
                         onClick={() => void handleClearSaved()}
-                        className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[var(--st-border)] bg-[var(--st-card)] text-xs font-semibold text-[var(--st-peach-ink)] hover:border-[#FFA239] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                        className="studio-btn-secondary min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-[var(--st-peach-ink)] hover:border-[#FFA239] whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98]"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         <span>Clear All</span>
@@ -868,7 +995,7 @@ export default function App() {
                 {savedNotice && (
                   <div
                     role="alert"
-                    className="flex items-center gap-2.5 rounded-xl border border-[#FFA239]/40 bg-[#FFA239]/12 px-4 py-3 text-xs text-[var(--st-peach-ink)]"
+                    className="flex items-center gap-2.5 rounded-2xl border border-[#FFA239]/40 bg-[#FFA239]/12 px-4 py-3 text-xs text-[var(--st-peach-ink)]"
                   >
                     <AlertCircle className="w-4 h-4 text-[var(--st-amber-ink)] shrink-0" />
                     <span>{savedNotice}</span>
@@ -876,18 +1003,21 @@ export default function App() {
                 )}
 
                 {savedClips.length === 0 ? (
-                  <div className="rounded-2xl border border-[var(--st-border)] bg-[var(--st-card)] px-5 sm:px-6 py-12 sm:py-14 text-center space-y-4">
+                  <div
+                    data-glass-pane
+                    className="rounded-3xl studio-glass-pane px-5 sm:px-6 py-12 sm:py-14 text-center space-y-4"
+                  >
                     <p className="text-sm text-[var(--st-ink-muted)]">No saved ringtones yet.</p>
                     <button
                       type="button"
                       onClick={() => setStep(track ? 'mood' : 'source')}
-                      className="min-h-[46px] px-6 py-2.5 rounded-full bg-[#08CB00] text-black text-xs font-bold hover:brightness-110 transition-all cursor-pointer active:scale-[0.98]"
+                      className="studio-btn-primary min-h-[46px] px-6 py-2.5 rounded-full text-xs font-semibold cursor-pointer active:scale-[0.98]"
                     >
                       {track ? 'Open Studio' : 'Load Audio'}
                     </button>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5">
+                  <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
                     {savedClips.map((item) => {
                       const hasStoredAudio = availableClipIds.has(item.id);
                       const isPlayingThis = playingSavedId === item.id;
@@ -903,31 +1033,32 @@ export default function App() {
                       return (
                         <div
                           key={item.id}
-                          className={`group relative overflow-hidden rounded-2xl border bg-[#08080A] px-4 sm:px-5 py-4 sm:py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 shadow-lg shadow-black/30 transition-all duration-200 ${
+                          data-glass-pane
+                          className={`group relative overflow-hidden rounded-3xl studio-glass-pane px-4 sm:px-5 py-4 sm:py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 transition-all duration-200 ${
                             isPlayingThis
-                              ? 'border-[#08CB00] shadow-[#08CB00]/20'
-                              : 'border-[#FFFDF6]/20 hover:border-[#FFFDF6]/40'
+                              ? 'border-[var(--st-accent)] ring-2 ring-[var(--st-accent-soft)]'
+                              : 'hover:border-[var(--st-border-strong)] hover:-translate-y-0.5'
                           }`}
                         >
-                          <img
-                            src={backdropSrc}
-                            alt=""
-                            aria-hidden="true"
-                            referrerPolicy="no-referrer"
-                            className={`absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none transition-all duration-300 motion-reduce:transform-none ${
-                              originalArt
-                                ? 'scale-110 blur-[6px] opacity-85 saturate-[1.35] group-hover:scale-115 group-hover:opacity-95'
-                                : 'scale-110 blur-[4px] opacity-55 group-hover:scale-115'
-                            }`}
-                          />
-                          <div
-                            aria-hidden="true"
-                            className={`absolute inset-0 pointer-events-none ${
-                              isPlayingThis
-                                ? 'bg-gradient-to-r from-black/84 via-[#071906]/52 to-black/42'
-                                : 'bg-gradient-to-r from-black/84 via-black/52 to-black/38'
-                            }`}
-                          />
+                          {!isLight && (
+                            <>
+                              <img
+                                src={backdropSrc}
+                                alt=""
+                                aria-hidden="true"
+                                referrerPolicy="no-referrer"
+                                className={`absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none transition-all duration-300 motion-reduce:transform-none ${
+                                  originalArt
+                                    ? 'scale-110 blur-xl opacity-30 saturate-125'
+                                    : 'scale-110 blur-lg opacity-25'
+                                }`}
+                              />
+                              <div
+                                aria-hidden="true"
+                                className="absolute inset-0 bg-gradient-to-r from-black/84 via-black/68 to-black/52 pointer-events-none"
+                              />
+                            </>
+                          )}
 
                           <div className="relative z-10 flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
                             {hasStoredAudio ? (
@@ -939,10 +1070,10 @@ export default function App() {
                                     ? `Pause ${item.clipTitle}`
                                     : `Play ${item.clipTitle}`
                                 }
-                                className={`relative w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden border shadow-xl shadow-black/70 shrink-0 cursor-pointer group/art active:scale-95 transition-all ${
+                                className={`relative w-14 h-14 sm:w-16 sm:h-16 rounded-2xl overflow-hidden border shadow-md shrink-0 cursor-pointer group/art active:scale-95 transition-all ${
                                   isPlayingThis
-                                    ? 'border-[#08CB00]'
-                                    : 'border-[#FFFDF6]/35 hover:border-[#08CB00]/80'
+                                    ? 'border-[var(--st-accent)]'
+                                    : 'border-[var(--st-border-strong)] hover:border-[var(--st-accent-border)]'
                                 }`}
                               >
                                 <img
@@ -965,7 +1096,7 @@ export default function App() {
                             ) : (
                               <span
                                 aria-hidden="true"
-                                className="w-14 h-14 rounded-xl overflow-hidden bg-black/60 border border-[#FFFDF6]/25 shadow-lg shadow-black/60 shrink-0 flex items-center justify-center"
+                                className="w-14 h-14 rounded-2xl overflow-hidden bg-[var(--st-well)] border border-[var(--st-border)] shadow-sm shrink-0 flex items-center justify-center"
                               >
                                 <img
                                   src={coverSrc}
@@ -977,40 +1108,42 @@ export default function App() {
                             )}
 
                             <div className="space-y-1 min-w-0 flex-1">
-                              <div className="text-sm sm:text-base font-bold text-[#FFFDF6] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] min-w-0">
+                              <div className="text-sm sm:text-base font-bold text-[var(--st-ink)] min-w-0">
                                 <MarqueeText
                                   text={`${item.trackTitle} — ${item.clipTitle}`}
                                   speedSec={14}
                                 />
                               </div>
-                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#E4F6F9] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
-                                <span className="font-medium">{item.moods.map(moodLabel).join(', ')}</span>
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--st-aqua-ink)]">
+                                <span className="font-medium text-[var(--st-ink-muted)]">
+                                  {item.moods.map(moodLabel).join(', ')}
+                                </span>
                                 <span aria-hidden="true">·</span>
-                                <span className="font-mono tabular-nums text-[#B6E4FF] font-medium">
+                                <span className="font-mono tabular-nums text-[var(--st-sky-ink)] font-semibold">
                                   {formatTimecode(item.startSec)}–{formatTimecode(item.endSec)} (
                                   {item.durationSec}s)
                                 </span>
                                 <span aria-hidden="true">·</span>
-                                <span className="uppercase font-bold text-[#FFB45C]">
+                                <span className="uppercase font-bold text-[var(--st-amber-ink)]">
                                   {item.format}
                                 </span>
                                 <span aria-hidden="true">·</span>
-                                <span className="font-mono tabular-nums text-[#FFFDF6]/80">
+                                <span className="font-mono tabular-nums text-[var(--st-ink-faint)]">
                                   {new Date(item.createdAt).toLocaleDateString()}
                                 </span>
                               </div>
                             </div>
                           </div>
 
-                          <div className="relative z-10 flex items-center justify-end gap-2 shrink-0 w-full sm:w-auto">
-                            {hasStoredAudio && (
+                          <div className="relative z-10 grid grid-cols-[1fr_auto_auto] sm:flex items-center justify-end gap-2 shrink-0 w-full sm:w-auto">
+                            {hasStoredAudio ? (
                               <>
                                 <button
                                   type="button"
                                   onClick={() => void handleDownloadSaved(item)}
-                                  className="flex-1 sm:flex-none min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full border border-[#FFFDF6]/30 bg-black/55 backdrop-blur-md text-xs font-semibold text-[#FFFDF6] hover:border-[#08CB00] hover:text-[#08CB00] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                                  className="studio-btn-secondary min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full text-xs font-semibold hover:text-[var(--st-accent-ink)] whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98]"
                                 >
-                                  <Download className="w-3.5 h-3.5 shrink-0" />
+                                  <Download className="w-3.5 h-3.5 shrink-0 text-[var(--st-accent-ink)]" />
                                   <span>Download {item.format.toUpperCase()}</span>
                                 </button>
                                 <button
@@ -1018,18 +1151,20 @@ export default function App() {
                                   onClick={() => void handleShareSaved(item)}
                                   aria-label={`Share ${item.clipTitle}`}
                                   title={`Share ${item.clipTitle}`}
-                                  className="min-h-[44px] px-3.5 py-2 inline-flex items-center justify-center gap-1.5 rounded-full border border-[#FFFDF6]/30 bg-black/55 backdrop-blur-md text-xs font-semibold text-[#B6E4FF] hover:border-[#97D7FF] hover:text-[#FFFDF6] transition-colors whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98]"
+                                  className="studio-btn-secondary min-h-[44px] min-w-[44px] px-3 sm:px-3.5 py-2 inline-flex items-center justify-center gap-1.5 rounded-full text-xs font-semibold text-[var(--st-sky-ink)] hover:text-[var(--st-ink)] whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98]"
                                 >
-                                  <Share2 className="w-3.5 h-3.5 shrink-0" />
+                                  <Share2 className="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />
                                   <span className="hidden sm:inline">Share</span>
                                 </button>
                               </>
+                            ) : (
+                              <span />
                             )}
                             <button
                               type="button"
                               onClick={() => void handleDeleteSaved(item.id)}
                               aria-label={`Remove ${item.clipTitle}`}
-                              className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-full border border-[#FFFDF6]/25 bg-black/50 backdrop-blur-md text-[#FFFDF6]/85 hover:text-[#FFA239] hover:border-[#FFA239]/70 transition-colors cursor-pointer shrink-0"
+                              className="studio-btn-secondary min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-full text-[var(--st-ink-muted)] hover:text-[var(--st-amber-ink)] hover:border-[#FFA239]/70 cursor-pointer shrink-0 active:scale-[0.98]"
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -1045,10 +1180,10 @@ export default function App() {
         )}
       </main>
 
-      {/* Full-Width Responsive Footer on Every Page (No Public Admin Link) */}
-      <footer className="border-t border-[var(--st-border)] bg-[var(--st-card)] transition-colors duration-200 mt-auto pb-20 md:pb-0">
-        <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 py-10">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+      {/* Full-Width Responsive Frosted Footer on Every Page (No Public Admin Link) */}
+      <footer className="relative z-10 border-t border-[var(--st-border)] studio-glass-chrome transition-colors duration-200 mt-auto pb-20 md:pb-0">
+        <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 py-8 sm:py-10">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-7 sm:gap-8 items-start">
             {/* Brand Column */}
             <div className="md:col-span-4 space-y-3">
               <a
@@ -1070,7 +1205,7 @@ export default function App() {
               <p className="text-xs">
                 <a
                   href={`mailto:${CONTACT_EMAIL}`}
-                  className="font-mono text-[var(--st-green-ink)] hover:underline"
+                  className="font-mono text-[var(--st-green-ink)] hover:underline inline-block py-1"
                 >
                   {CONTACT_EMAIL}
                 </a>
@@ -1078,7 +1213,7 @@ export default function App() {
             </div>
 
             {/* Guides Links */}
-            <div className="md:col-span-5 space-y-3">
+            <div className="md:col-span-5 space-y-2.5">
               <h3 className="text-xs font-semibold text-[var(--st-ink)]">
                 <a
                   href="/guides"
@@ -1086,12 +1221,12 @@ export default function App() {
                     e.preventDefault();
                     navigateTo('/guides');
                   }}
-                  className="hover:text-[var(--st-green-ink)] transition-colors"
+                  className="hover:text-[var(--st-green-ink)] transition-colors inline-block py-1"
                 >
                   Ringtone Guides
                 </a>
               </h3>
-              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-xs">
+              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-xs">
                 {GUIDE_PAGES.map((g) => (
                   <li key={g.slug}>
                     <a
@@ -1100,7 +1235,7 @@ export default function App() {
                         e.preventDefault();
                         navigateTo(g.path);
                       }}
-                      className="text-[var(--st-ink-muted)] hover:text-[var(--st-green-ink)] transition-colors"
+                      className="min-h-[36px] sm:min-h-0 py-1.5 sm:py-1 flex items-center text-[var(--st-ink-muted)] hover:text-[var(--st-green-ink)] transition-colors"
                     >
                       {g.category} · {g.slug.replace(/-/g, ' ')}
                     </a>
@@ -1110,9 +1245,9 @@ export default function App() {
             </div>
 
             {/* Legal & Site Info Links */}
-            <div className="md:col-span-3 space-y-3">
-              <h3 className="text-xs font-semibold text-[var(--st-ink)]">Company &amp; Policies</h3>
-              <ul className="grid grid-cols-2 sm:grid-cols-1 gap-2 text-xs">
+            <div className="md:col-span-3 space-y-2.5">
+              <h3 className="text-xs font-semibold text-[var(--st-ink)] py-1">Company &amp; Policies</h3>
+              <ul className="grid grid-cols-2 sm:grid-cols-1 gap-x-3 gap-y-1 text-xs">
                 {[
                   { label: 'About', path: '/about' },
                   { label: 'Contact', path: '/contact' },
@@ -1127,7 +1262,7 @@ export default function App() {
                         e.preventDefault();
                         navigateTo(item.path);
                       }}
-                      className="text-[var(--st-ink-muted)] hover:text-[var(--st-green-ink)] transition-colors"
+                      className="min-h-[36px] sm:min-h-0 py-1.5 sm:py-1 flex items-center text-[var(--st-ink-muted)] hover:text-[var(--st-green-ink)] transition-colors"
                     >
                       {item.label}
                     </a>
@@ -1137,7 +1272,7 @@ export default function App() {
             </div>
           </div>
 
-          <div className="mt-8 pt-5 border-t border-[var(--st-divider)] flex flex-wrap items-center justify-between gap-4 text-xs text-[var(--st-ink-faint)]">
+          <div className="mt-7 pt-5 border-t border-[var(--st-divider)] flex flex-col sm:flex-row flex-wrap items-center justify-between gap-3 sm:gap-4 text-xs text-[var(--st-ink-faint)] text-center sm:text-left">
             <p>© {new Date().getFullYear()} Ringtone Studio. All rights reserved.</p>
             <p className="text-[var(--st-ink-muted)]">
               Created by{' '}
@@ -1162,7 +1297,7 @@ export default function App() {
       {/* Mobile Fixed Bottom Navigation Bar */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--st-chrome)] backdrop-blur-md border-t border-[var(--st-border)] pb-[env(safe-area-inset-bottom)] transition-colors duration-200"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 studio-glass-chrome border-t border-[var(--st-border)] pb-[env(safe-area-inset-bottom)] transition-colors duration-200"
       >
         <div className="grid grid-cols-5 items-center h-16 px-1">
           <a
@@ -1171,14 +1306,17 @@ export default function App() {
               e.preventDefault();
               navigateTo('/', 'source');
             }}
-            className={`min-h-[44px] flex flex-col items-center justify-center gap-1 transition-colors ${
+            className={`relative min-h-[48px] flex flex-col items-center justify-center gap-1 rounded-xl transition-colors ${
               isHomeRoute && activeStudioStep === 'source'
-                ? 'text-[var(--st-green-ink)]'
+                ? 'text-[var(--st-accent-ink)]'
                 : 'text-[var(--st-ink-muted)]'
             }`}
           >
+            {isHomeRoute && activeStudioStep === 'source' && (
+              <span aria-hidden="true" className="absolute top-1 w-6 h-[2.5px] rounded-full bg-[var(--st-accent)]" />
+            )}
             <Disc3 className="w-5 h-5" />
-            <span className="text-[10px] font-semibold tracking-tight">Studio</span>
+            <span className="text-[10px] font-semibold tracking-tight leading-none">Studio</span>
           </a>
 
           <a
@@ -1187,27 +1325,33 @@ export default function App() {
               e.preventDefault();
               navigateTo('/guides');
             }}
-            className={`min-h-[44px] flex flex-col items-center justify-center gap-1 transition-colors ${
+            className={`relative min-h-[48px] flex flex-col items-center justify-center gap-1 rounded-xl transition-colors ${
               pathname === '/guides' || pathname.startsWith('/guides/')
-                ? 'text-[var(--st-green-ink)]'
+                ? 'text-[var(--st-accent-ink)]'
                 : 'text-[var(--st-ink-muted)]'
             }`}
           >
+            {(pathname === '/guides' || pathname.startsWith('/guides/')) && (
+              <span aria-hidden="true" className="absolute top-1 w-6 h-[2.5px] rounded-full bg-[var(--st-accent)]" />
+            )}
             <BookOpen className="w-5 h-5" />
-            <span className="text-[10px] font-semibold tracking-tight">Guides</span>
+            <span className="text-[10px] font-semibold tracking-tight leading-none">Guides</span>
           </a>
 
           <button
             type="button"
             onClick={() => navigateTo('/', 'history')}
-            className={`min-h-[44px] flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
+            className={`relative min-h-[48px] flex flex-col items-center justify-center gap-1 rounded-xl transition-colors cursor-pointer ${
               isHomeRoute && activeStudioStep === 'history'
-                ? 'text-[var(--st-green-ink)]'
+                ? 'text-[var(--st-accent-ink)]'
                 : 'text-[var(--st-ink-muted)]'
             }`}
           >
+            {isHomeRoute && activeStudioStep === 'history' && (
+              <span aria-hidden="true" className="absolute top-1 w-6 h-[2.5px] rounded-full bg-[var(--st-accent)]" />
+            )}
             <ListMusic className="w-5 h-5" />
-            <span className="text-[10px] font-semibold tracking-tight">
+            <span className="text-[10px] font-semibold tracking-tight leading-none tabular-nums">
               Saved ({savedClips.length})
             </span>
           </button>
@@ -1218,14 +1362,17 @@ export default function App() {
               e.preventDefault();
               navigateTo('/about');
             }}
-            className={`min-h-[44px] flex flex-col items-center justify-center gap-1 transition-colors ${
+            className={`relative min-h-[48px] flex flex-col items-center justify-center gap-1 rounded-xl transition-colors ${
               pathname === '/about'
-                ? 'text-[var(--st-green-ink)]'
+                ? 'text-[var(--st-accent-ink)]'
                 : 'text-[var(--st-ink-muted)]'
             }`}
           >
+            {pathname === '/about' && (
+              <span aria-hidden="true" className="absolute top-1 w-6 h-[2.5px] rounded-full bg-[var(--st-accent)]" />
+            )}
             <Info className="w-5 h-5" />
-            <span className="text-[10px] font-semibold tracking-tight">About</span>
+            <span className="text-[10px] font-semibold tracking-tight leading-none">About</span>
           </a>
 
           <a
@@ -1234,14 +1381,17 @@ export default function App() {
               e.preventDefault();
               navigateTo('/contact');
             }}
-            className={`min-h-[44px] flex flex-col items-center justify-center gap-1 transition-colors ${
+            className={`relative min-h-[48px] flex flex-col items-center justify-center gap-1 rounded-xl transition-colors ${
               pathname === '/contact'
-                ? 'text-[var(--st-green-ink)]'
+                ? 'text-[var(--st-accent-ink)]'
                 : 'text-[var(--st-ink-muted)]'
             }`}
           >
+            {pathname === '/contact' && (
+              <span aria-hidden="true" className="absolute top-1 w-6 h-[2.5px] rounded-full bg-[var(--st-accent)]" />
+            )}
             <Mail className="w-5 h-5" />
-            <span className="text-[10px] font-semibold tracking-tight">Contact</span>
+            <span className="text-[10px] font-semibold tracking-tight leading-none">Contact</span>
           </a>
         </div>
       </nav>
